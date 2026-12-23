@@ -1,0 +1,106 @@
+import asyncio, os, shutil, subprocess, tempfile, threading, time, uuid
+from pathlib import Path
+import edge_tts, imageio_ffmpeg
+from flask import Flask, request, jsonify, render_template, send_file
+
+ROOT=Path(__file__).resolve().parent
+app=Flask(__name__)
+app.config['MAX_CONTENT_LENGTH']=32*1024*1024
+VOICES=['en-US-AndrewNeural','en-US-GuyNeural','en-US-BrianNeural','en-US-AriaNeural','en-US-JennyNeural']
+jobs={}
+busy=threading.Lock()
+def timestamp(t):
+    cs=max(0,round(t*100))
+    return f'{cs//360000}:{cs//6000%60:02}:{cs//100%60:02}.{cs%100:02}'
+async def speech(script,voice,path):
+    words=[]
+    with path.open('wb') as f:
+        async for event in edge_tts.Communicate(script,voice,rate='+10%',boundary='WordBoundary').stream():
+            if event['type']=='audio': f.write(event['data'])
+            elif event['type']=='WordBoundary':
+                a=event['offset']/10000000
+                words.append((a,a+event['duration']/10000000,event['text']))
+    return words
+def write_captions(path,words):
+    header='''[Script Info]
+ScriptType: v4.00+
+PlayResX: 540
+PlayResY: 960
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Reel,Liberation Sans,38,&H00FFFFFF,&H0000D7FF,&H00151515,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,35,35,190,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+'''
+    rows=[]
+    for i in range(0,len(words),4):
+        group=words[i:i+4]
+        text=' '.join(w[2] for w in group).replace('\\','').replace('{','').replace('}','').replace('\n',' ')
+        rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'
+                    +r'{\fad(50,50)\fscx94\fscy94\t(0,120,\fscx100\fscy100)}'+text)
+    path.write_text(header+'\n'.join(rows),encoding='utf-8-sig')
+def run_job(key,folder,source,script,voice):
+    try:
+        jobs[key]['status']='Generating narration'
+        audio=folder/'voice.mp3'
+        words=asyncio.run(speech(script,voice,audio))
+        if not words: raise ValueError('No speech timing was returned.')
+        duration=min(20,words[-1][1]+.5)
+        write_captions(folder/'captions.ass',words)
+        jobs[key]['status']='Rendering video'
+        ff=shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
+        crop="crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)/2':y='(ih-oh)/2',scale=540:960,setsar=1,fps=20,ass=captions.ass"
+        args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-i',str(source),
+              '-i',str(audio),'-map','0:v','-map','1:a','-vf',crop,'-filter_threads','1','-t',str(duration),
+              '-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p',
+              '-c:a','aac','-b:a','96k','-movflags','+faststart',str(folder/'reel.mp4')]
+        subprocess.run(args,cwd=folder,check=True,capture_output=True,timeout=600)
+        jobs[key].update(status='Ready',finished=time.time())
+    except Exception:
+        jobs[key].update(status='Failed',error='Rendering failed. Try a shorter script or another clip.',finished=time.time())
+    finally:
+        if source.parent==folder: source.unlink(missing_ok=True)
+        busy.release()
+def cleanup():
+    for key,item in list(jobs.items()):
+        if item.get('finished',0) and time.time()-item['finished']>3600:
+            shutil.rmtree(item['folder'],ignore_errors=True)
+            jobs.pop(key,None)
+@app.get('/')
+def home(): return render_template('index.html')
+@app.post('/generate')
+def generate():
+    script=request.form.get('script','').strip()
+    voice=request.form.get('voice',VOICES[0])
+    if not script or len(script)>220 or voice not in VOICES:
+        return jsonify(error='Enter a script of up to 220 characters and choose a voice.'),400
+    upload=request.files.get('file')
+    if upload and Path(upload.filename or '').suffix.lower() not in ('.mp4','.mov','.webm','.m4v'):
+        return jsonify(error='Choose an MP4, MOV, WebM or M4V file.'),400
+    if not busy.acquire(blocking=False): return jsonify(error='A reel is rendering. Try again when it finishes.'),409
+    folder=Path(tempfile.mkdtemp(prefix='reels-preview-'))
+    try:
+        cleanup()
+        key=uuid.uuid4().hex
+        source=ROOT/'demo-obby.mp4'
+        if upload:
+            source=folder/('source'+Path(upload.filename).suffix.lower())
+            upload.save(source)
+        jobs[key]={'status':'Starting','folder':folder}
+        threading.Thread(target=run_job,args=(key,folder,source,script,voice),daemon=True).start()
+        return jsonify(id=key)
+    except Exception:
+        shutil.rmtree(folder,ignore_errors=True)
+        busy.release()
+        return jsonify(error='Could not start the render.'),500
+@app.get('/job/<key>')
+def job(key):
+    item=jobs.get(key)
+    if not item: return jsonify(error='This render is no longer available.'),404
+    return jsonify({k:v for k,v in item.items() if k!='folder'})
+@app.get('/video/<key>')
+def video(key):
+    item=jobs.get(key)
+    if not item or item.get('status')!='Ready': return '',404
+    return send_file(item['folder']/'reel.mp4',mimetype='video/mp4',conditional=True)

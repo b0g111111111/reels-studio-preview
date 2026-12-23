@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reels Studio Preview</title>
+<style>
+:root{color-scheme:light;--paper:#f5f1e8;--card:#fffdf7;--ink:#29251e;--muted:#6b6255;--line:#ddd3c2;--rust:#9d492e;--olive:#566044}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+header{border-bottom:1px solid var(--line);background:#faf6ed;padding:18px max(22px,calc((100vw - 980px)/2));font-weight:750}
+main{max-width:1024px;margin:0 auto;padding:30px 22px 60px}
+.hero{background:#e9ddc9;border:1px solid #d9c9b0;border-radius:20px;padding:30px;margin-bottom:22px}
+small{color:#783a24;text-transform:uppercase;letter-spacing:.15em;font-weight:700;font-size:11px}
+h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.04em;margin:0}
+h1{font-size:clamp(40px,6vw,64px);line-height:1.1}h2{font-size:28px}
+p{color:var(--muted);margin:8px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:20px;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+label{display:block;margin:16px 0 6px;font-weight:650;font-size:14px}
+input,textarea,select,button{font:inherit}
+input,textarea,select{width:100%;padding:11px;border:1px solid #cfc3b1;border-radius:9px;color:var(--ink);background:#fffdf8}
+textarea{min-height:130px;resize:vertical}
+button,.download{background:var(--rust);color:#fffaf1;border:0;border-radius:9px;padding:11px 17px;font-weight:700;cursor:pointer;display:inline-block;text-decoration:none}
+button{margin-top:18px}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+.help{font-size:13px;color:var(--muted)}video{width:100%;border-radius:10px;background:#29251e}
+#status{color:var(--olive);font-size:14px}#status:empty{display:none}
+@media(max-width:720px){.layout{grid-template-columns:1fr}main{padding:16px 14px 36px}.hero,section{padding:18px}}
+</style></head><body>
+<header>Reels Studio</header>
+<main><div class="hero"><small>Public preview</small><h1>Reels Studio</h1><p>Make a short vertical reel with gameplay, narration and timed captions.</p></div>
+<div class="layout"><section><h2>Create a reel</h2>
+<form id="form"><label for="script">Narration script</label><textarea id="script" name="script" maxlength="220" required>One wrong jump and it's over. Watch the spinning bars and collect the gold coins. Can we reach the final platform?</textarea>
+<p class="help">Up to 220 characters. Your script is sent to the Edge TTS speech service.</p>
+<label for="voice">Voice</label><select id="voice" name="voice"><option value="en-US-AndrewNeural">Andrew</option><option value="en-US-GuyNeural">Guy</option><option value="en-US-BrianNeural">Brian</option><option value="en-US-AriaNeural">Aria</option><option value="en-US-JennyNeural">Jenny</option></select>
+<label for="file">Gameplay clip (optional)</label><input type="file" id="file" name="file" accept=".mp4,.mov,.webm,.m4v">
+<p class="help">Leave blank to use the original 3D obby demo. Upload only footage you have permission to use, up to 32 MB.</p>
+<button type="submit">Generate reel</button></form><p id="status" role="status"></p>
+<div id="result"></div></section>
+<section><h2>Preview details</h2><p>Exports are vertical at 540 × 960, up to 20 seconds.</p><p>Download your reel when it is ready. Files are temporary and may disappear when the service restarts.</p></section></div></main>
+<script>
+const form=document.querySelector('#form'),statusEl=document.querySelector('#status'),result=document.querySelector('#result');
+form.onsubmit=async e=>{
+ e.preventDefault();let button=form.querySelector('button');button.disabled=true;result.replaceChildren();statusEl.textContent='Starting…';
+ try{
+  let data=new FormData(form);if(!document.querySelector('#file').files.length)data.delete('file');
+  let r=await fetch('/generate',{method:'POST',body:data}),j=await r.json();if(!r.ok)throw Error(j.error);
+  while(true){await new Promise(resolve=>setTimeout(resolve,2000));let p=await fetch('/job/'+j.id),s=await p.json();if(!p.ok||s.error)throw Error(s.error);statusEl.textContent=s.status;
+   if(s.status==='Ready'){let v=document.createElement('video');v.controls=true;v.src='/video/'+j.id;let a=document.createElement('a');a.className='download';a.href='/video/'+j.id;a.download='reel.mp4';a.textContent='Download reel';result.append(v,a);break}
+  }
+ }catch(err){statusEl.textContent=err.message}finally{button.disabled=false}
+};
+</script></body></html>
