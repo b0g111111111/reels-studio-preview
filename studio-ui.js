@@ -10,9 +10,9 @@ for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preven
 drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fileInput.files=e.dataTransfer.files;showFile()}});
 function games(){gameClip.replaceChildren(new Option('Original 3D obby demo',''));for(const [id,f] of clips)gameClip.add(new Option(f.name,id))}
 document.querySelector('#uploadGame').onclick=()=>{
- let f=fileInput.files[0];if(!f){uploadStatus.textContent='Choose a video first.';return}
+ let f=fileInput.files[0];if(!f){uploadStatus.textContent='Choose a reference video first.';return}
  if(f.size>32*1024*1024||! /\.(mp4|mov|webm|m4v)$/i.test(f.name)){uploadStatus.textContent='Choose an MP4, MOV, WebM or M4V under 32 MB.';return}
- let id=String(Date.now());clips.set(id,f);games();gameClip.value=id;fileInput.value='';showFile();uploadStatus.textContent='Gameplay added for this session.'
+ let id=String(Date.now());clips.set(id,f);games();gameClip.value=id;fileInput.value='';showFile();uploadStatus.textContent='Reference added for this session.'
 };
 document.querySelector('#cropPos').oninput=e=>document.querySelector('#cropValue').textContent=e.target.value+'%';
 document.querySelector('#previewVoice').onclick=()=>{
@@ -52,4 +52,5 @@ function summary(){patterns.textContent='Observations: '+records.length+'\n'+['t
 research.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(research));if(!r.topic?.trim()){document.querySelector('#researchStatus').textContent='Enter a topic.';return}records.push(r);try{localStorage.setItem('reels-research',JSON.stringify(records))}catch{}research.reset();document.querySelector('#researchStatus').textContent='Observation saved in this browser.';summary()};
 for(const link of document.querySelectorAll('nav a'))link.addEventListener('click',()=>{document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));link.classList.add('active');if(link.hash==='#researchPanel')document.querySelector('#researchPanel details').open=true});
 games();library();summary();
+
 
