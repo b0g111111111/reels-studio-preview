@@ -1,7 +1,7 @@
-import asyncio, os, shutil, subprocess, tempfile, threading, time, uuid
+import asyncio, os, shutil, subprocess, tempfile, threading, time, uuid, io
 from pathlib import Path
 import edge_tts, imageio_ffmpeg
-from flask import Flask, request, jsonify, render_template, send_file
+from flask import Flask, request, jsonify, render_template, send_file, send_from_directory
 
 ROOT=Path(__file__).resolve().parent
 app=Flask(__name__)
@@ -40,7 +40,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'
                     +r'{\fad(50,50)\fscx94\fscy94\t(0,120,\fscx100\fscy100)}'+text)
     path.write_text(header+'\n'.join(rows),encoding='utf-8-sig')
-def run_job(key,folder,source,script,voice):
+def run_job(key,folder,source,script,voice,crop_position,start_seconds):
     try:
         jobs[key]['status']='Generating narration'
         audio=folder/'voice.mp3'
@@ -50,8 +50,9 @@ def run_job(key,folder,source,script,voice):
         write_captions(folder/'captions.ass',words)
         jobs[key]['status']='Rendering video'
         ff=shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
-        crop="crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)/2':y='(ih-oh)/2',scale=540:960,setsar=1,fps=20,ass=captions.ass"
-        args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-i',str(source),
+        crop="crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)*CROPPOS':y='(ih-oh)/2',scale=540:960,setsar=1,fps=20,ass=captions.ass"
+        crop=crop.replace("CROPPOS",str(crop_position/100))
+        args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-ss',str(start_seconds),'-i',str(source),
               '-i',str(audio),'-map','0:v','-map','1:a','-vf',crop,'-filter_threads','1','-t',str(duration),
               '-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p',
               '-c:a','aac','-b:a','96k','-movflags','+faststart',str(folder/'reel.mp4')]
@@ -75,6 +76,11 @@ def generate():
     voice=request.form.get('voice',VOICES[0])
     if not script or len(script)>220 or voice not in VOICES:
         return jsonify(error='Enter a script of up to 220 characters and choose a voice.'),400
+    try:
+        crop_position=float(request.form.get('crop_position',50))
+        start_seconds=float(request.form.get('start_seconds',0))
+        if not 0<=crop_position<=100 or not 0<=start_seconds<=86400: raise ValueError()
+    except ValueError: return jsonify(error='Invalid framing settings.'),400
     upload=request.files.get('file')
     if upload and Path(upload.filename or '').suffix.lower() not in ('.mp4','.mov','.webm','.m4v'):
         return jsonify(error='Choose an MP4, MOV, WebM or M4V file.'),400
@@ -88,7 +94,7 @@ def generate():
             source=folder/('source'+Path(upload.filename).suffix.lower())
             upload.save(source)
         jobs[key]={'status':'Starting','folder':folder}
-        threading.Thread(target=run_job,args=(key,folder,source,script,voice),daemon=True).start()
+        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds),daemon=True).start()
         return jsonify(id=key)
     except Exception:
         shutil.rmtree(folder,ignore_errors=True)
@@ -104,3 +110,19 @@ def video(key):
     item=jobs.get(key)
     if not item or item.get('status')!='Ready': return '',404
     return send_file(item['folder']/'reel.mp4',mimetype='video/mp4',conditional=True)
+
+@app.get('/studio-ui.js')
+def studio_ui():
+    return send_from_directory(ROOT,'studio-ui.js',mimetype='text/javascript')
+
+@app.get('/voice-preview/<voice>')
+def voice_preview(voice):
+    if voice not in VOICES: return '',400
+    async def sample():
+        data=bytearray()
+        async for event in edge_tts.Communicate("One wrong jump and it's over. Can we reach the final platform?",voice,rate='+10%').stream():
+            if event['type']=='audio': data.extend(event['data'])
+        return bytes(data)
+    try:
+        return send_file(io.BytesIO(asyncio.run(sample())),mimetype='audio/mpeg')
+    except Exception: return '',503
