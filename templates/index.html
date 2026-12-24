@@ -95,7 +95,17 @@ footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;width:min(420px,calc(100% - 28px));box-shadow:0 12px 40px #29251e30}
 dialog::backdrop{background:#29251e66}
 
-</style>
+
+.shell{display:flex;align-items:stretch;min-height:calc(100vh - 72px)}
+.recent{width:230px;flex:none;background:#faf6ed;border-right:1px solid var(--line);padding:24px 15px}
+.shell main{width:100%;min-width:0}
+.recent h2{font-size:22px;margin-bottom:14px}
+.recent-row{display:flex;align-items:center;gap:3px;margin:5px 0}
+.recent-link,.recent-delete{border:0;background:transparent;color:var(--ink);font-size:13px;padding:9px;border-radius:8px}
+.recent-link{flex:1;min-width:0;text-align:left;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-link:hover,.recent-delete:hover{background:var(--sand)}
+@media(max-width:950px){.shell{display:block}.recent{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:14px 20px}.recent h2{margin-bottom:5px}.recent-row{display:inline-flex;max-width:200px;margin-right:8px}}
+[hidden]{display:none!important}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -113,6 +123,9 @@ dialog::backdrop{background:#29251e66}
 <button type="button" class="textbtn" id="accountOpen">Account</button>
 </div>
 </header>
+<div class="shell">
+<aside class="recent" aria-label="Recent reels"><h2>Recent reels</h2>
+<div id="recentList"></div><p class="help" id="recentNote" role="status">Saved on this browser.</p></aside>
 <main>
 <div class="hero">
 <div class="hero-copy"><span class="eyebrow">Video workshop</span><h1>Reels Studio</h1><p>Bring gameplay, narration and captions together in a vertical reel.</p></div>
@@ -176,6 +189,12 @@ dialog::backdrop{background:#29251e66}
 </section>
 <footer>Reels Studio · Online video workspace</footer>
 </main>
+</div>
+<dialog id="recentDialog" aria-label="Saved reel">
+<div class="row"><h2>Saved reel</h2><button type="button" class="textbtn" id="recentClose">Close</button></div>
+<video id="recentPlayer" controls hidden></video>
+<div class="actions"><a class="button secondary" id="recentDownload" download="reel.mp4" hidden>Download reel</a></div>
+</dialog>
 <dialog id="accountDialog" aria-labelledby="accountTitle">
 <div class="row"><h2 id="accountTitle">Account</h2><button type="button" class="textbtn" id="accountClose">Close</button></div>
 <p class="sub">Sign-in screen preview</p>
@@ -185,8 +204,10 @@ dialog::backdrop{background:#29251e66}
 <p class="help">Account sign-in is unavailable. Your workspace data is stored in this browser.</p>
 </dialog>
 <script src="/studio-db.js"></script>
+<script src="/reel-history.js"></script>
 <script src="/neural-style.js"></script>
 <script src="/studio-ui.js"></script>
 </body>
 </html>
+
 

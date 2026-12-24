@@ -101,7 +101,7 @@ document.querySelector('#form').onsubmit=async e=>{
   let f=clips.get(gameClip.value);if(f)data.append('file',f);
   let r=await fetch('/generate',{method:'POST',body:data}),j=await r.json();if(!r.ok)throw Error(j.error);
   while(true){await new Promise(resolve=>setTimeout(resolve,2000));let p=await fetch('/job/'+j.id),s=await p.json();if(!p.ok||s.error)throw Error(s.error||'Render unavailable.');statusEl.textContent=s.status;
-   if(s.status==='Ready'){let url='/video/'+j.id;latest.unshift({url,name:'reel-'+j.id.slice(0,8)+'.mp4'});let v=document.createElement('video');v.controls=true;v.src=url;result.append(v);library();break}
+   if(s.status==='Ready'){let url='/video/'+j.id;ReelHistory.add(j.id,url,document.querySelector('#topic').value);latest.unshift({url,name:'reel-'+j.id.slice(0,8)+'.mp4'});let v=document.createElement('video');v.controls=true;v.src=url;result.append(v);library();break}
   }
  }catch(err){statusEl.textContent=err.message}finally{btn.disabled=false}
 };

@@ -162,3 +162,7 @@ def studio_db():
 @app.get('/neural-style.js')
 def neural_style():
     return send_from_directory(ROOT,'neural-style.js',mimetype='text/javascript')
+
+@app.get('/reel-history.js')
+def reel_history():
+    return send_from_directory(ROOT,'reel-history.js',mimetype='text/javascript')
