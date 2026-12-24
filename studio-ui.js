@@ -43,9 +43,6 @@ async function initDatabase(){
  }catch{uploadStatus.textContent='Browser database unavailable. Changes may not persist.'}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
-const accountDialog=document.querySelector('#accountDialog');
-document.querySelector('#accountOpen').onclick=()=>accountDialog.showModal();
-document.querySelector('#accountClose').onclick=()=>accountDialog.close();
 function learnedPace(){
  let p=predictedStyle();if(!p)return 'steady';
  return p.shotSeconds<1.5||p.motion>22?'fast':p.shotSeconds<3||p.motion>10?'steady':'calm';

@@ -120,7 +120,7 @@ dialog::backdrop{background:#29251e66}
 <div class="topinner">
 <a class="brand" href="#workspace"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-film"/></svg></span>Reels Studio</a>
 <nav aria-label="Studio navigation"><a class="active" href="#workspace">Workspace</a><a href="#libraryPanel">Library</a><a href="#researchPanel">Research</a></nav>
-<button type="button" class="textbtn" id="accountOpen">Account</button>
+
 </div>
 </header>
 <div class="shell">
@@ -195,14 +195,7 @@ dialog::backdrop{background:#29251e66}
 <video id="recentPlayer" controls hidden></video>
 <div class="actions"><a class="button secondary" id="recentDownload" download="reel.mp4" hidden>Download reel</a></div>
 </dialog>
-<dialog id="accountDialog" aria-labelledby="accountTitle">
-<div class="row"><h2 id="accountTitle">Account</h2><button type="button" class="textbtn" id="accountClose">Close</button></div>
-<p class="sub">Sign-in screen preview</p>
-<label class="field" for="accountEmail">Email</label><input id="accountEmail" type="email" placeholder="you@example.com" disabled>
-<label class="field" for="accountPassword">Password</label><input id="accountPassword" type="password" placeholder="Password" disabled>
-<div class="actions"><button class="primary" disabled>Sign in</button></div>
-<p class="help">Account sign-in is unavailable. Your workspace data is stored in this browser.</p>
-</dialog>
+
 <script src="/studio-db.js"></script>
 <script src="/reel-history.js"></script>
 <script src="/neural-style.js"></script>
