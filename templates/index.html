@@ -132,7 +132,7 @@ dialog::backdrop{background:#29251e66}
 <div class="actions"><label><input id="learnStyle" type="checkbox" checked> Apply learned reference style</label></div>
 <p id="styleSummary" class="help" role="status"></p>
 <div class="actions"><button type="button" class="textbtn" id="clearStyle">Clear learned style</button></div>
-<p class="help">Each uploaded clip is analyzed for motion, shot pacing and color. Style history stays in this browser. Analysis uses the first 20 seconds.</p>
+<p class="help">Each uploaded clip is analyzed for motion, shot pacing and color. The neural style model is trained and saved in this browser. Analysis uses the first 20 seconds.</p>
 <label class="field" for="gameClip">Reference library</label><select id="gameClip"></select>
 </section>
 <section class="panel" aria-labelledby="narrationTitle">
@@ -185,6 +185,7 @@ dialog::backdrop{background:#29251e66}
 <p class="help">Account sign-in is unavailable. Your workspace data is stored in this browser.</p>
 </dialog>
 <script src="/studio-db.js"></script>
+<script src="/neural-style.js"></script>
 <script src="/studio-ui.js"></script>
 </body>
 </html>

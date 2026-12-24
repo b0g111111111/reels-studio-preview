@@ -11,6 +11,7 @@ drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fileInput.files
 function games(){gameClip.replaceChildren(new Option('Original 3D obby demo',''));for(const [id,f] of clips)gameClip.add(new Option(f.name,id))}
 function readStyles(){try{return JSON.parse(localStorage.getItem('reels-reference-styles')||'[]')}catch{return []}}
 let styles=[];
+let styleModel=null;
 let pendingWrites=Promise.resolve();
 function persist(key,value){
  let copy=JSON.parse(JSON.stringify(value));
@@ -18,7 +19,17 @@ function persist(key,value){
  pendingWrites.catch(()=>{uploadStatus.textContent='Browser database unavailable. Changes may not be saved.'});
  return pendingWrites;
 }
-function saveStyles(){persist('references',styles)}
+function saveStyles(){return persist('references',styles)}
+async function retrain(){
+ if(!styles.length){styleModel=null;await persist('model',null);return}
+ uploadStatus.textContent='Training neural style model…';
+ styleModel=await NeuralStyle.train(styles,styleModel);
+ await persist('model',styleModel);
+}
+function predictedStyle(){
+ if(!document.querySelector('#learnStyle').checked)return null;
+ return NeuralStyle.predict(styleModel,styles);
+}
 async function initDatabase(){
  let buttons=[document.querySelector('#uploadGame'),document.querySelector('#form [type=submit]')];
  buttons.forEach(b=>b.disabled=true);
@@ -26,6 +37,8 @@ async function initDatabase(){
   let saved=await StudioDB.read('references');
   if(saved===undefined){saved=readStyles();await StudioDB.write('references',saved)}
   styles=Array.isArray(saved)?saved:[];
+  styleModel=await StudioDB.read('model')||null;
+  if(styles.length&&!styleModel)await retrain();
   showStyle()
  }catch{uploadStatus.textContent='Browser database unavailable. Changes may not persist.'}
  finally{buttons.forEach(b=>b.disabled=false)}
@@ -34,15 +47,11 @@ const accountDialog=document.querySelector('#accountDialog');
 document.querySelector('#accountOpen').onclick=()=>accountDialog.showModal();
 document.querySelector('#accountClose').onclick=()=>accountDialog.close();
 function learnedPace(){
- if(!document.querySelector('#learnStyle').checked||!styles.length)return 'steady';
- let counts={fast:0,steady:0,calm:0};for(let s of styles)if(s.pace in counts)counts[s.pace]++;
- return Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||((a==='steady')?-1:(b==='steady')?1:0))[0]
+ let p=predictedStyle();if(!p)return 'steady';
+ return p.shotSeconds<1.5||p.motion>22?'fast':p.shotSeconds<3||p.motion>10?'steady':'calm';
 }
 function learnedAccent(){
- if(!document.querySelector('#learnStyle').checked)return [255,220,165];
- let colors=styles.map(s=>s.accent).filter(c=>Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=165&&v<=255));
- if(!colors.length)return [255,220,165];
- return [0,1,2].map(i=>Math.round(colors.reduce((n,c)=>n+c[i],0)/colors.length));
+ return predictedStyle()?.accent||[255,220,165];
 }
 function showStyle(){
  let el=document.querySelector('#styleSummary');
@@ -50,20 +59,22 @@ function showStyle(){
  el.textContent=styles.length+' reference(s) learned · '+learnedPace()+' caption pace. Motion, shot changes and sampled colors guide captions.'
 }
 document.querySelector('#learnStyle').onchange=showStyle;
-document.querySelector('#clearStyle').onclick=()=>{styles=[];saveStyles();showStyle();uploadStatus.textContent='Learned style cleared.'};
+document.querySelector('#clearStyle').onclick=async()=>{
+ styles=[];styleModel=null;await saveStyles();await persist('model',null);showStyle();uploadStatus.textContent='Learned style cleared.'
+};
 document.querySelector('#uploadGame').onclick=async()=>{
  let f=fileInput.files[0];if(!f){uploadStatus.textContent='Choose a reference video first.';return}
  if(f.size>32*1024*1024||! /\.(mp4|mov|webm|m4v)$/i.test(f.name)){uploadStatus.textContent='Choose an MP4, MOV, WebM or M4V under 32 MB.';return}
- let button=document.querySelector('#uploadGame');button.disabled=true;uploadStatus.textContent='Analyzing reference…';
+ let button=document.querySelector('#uploadGame'),clear=document.querySelector('#clearStyle'),generate=document.querySelector('#form [type=submit]');button.disabled=clear.disabled=generate.disabled=true;uploadStatus.textContent='Analyzing reference…';
  try{
   let data=new FormData();data.append('file',f);
   let r=await fetch('/analyze-reference',{method:'POST',body:data}),profile=await r.json();
   if(!r.ok)throw Error(profile.error||'Analysis failed.');
   let id=String(Date.now());clips.set(id,f);games();gameClip.value=id;
   let fingerprint=[f.name,f.size,f.lastModified].join('|');
-  styles=styles.filter(s=>s.fingerprint!==fingerprint);styles.push({...profile,fingerprint});styles=styles.slice(-100);saveStyles();showStyle();
-  fileInput.value='';showFile();uploadStatus.textContent='Reference analyzed and added for this session.'
- }catch(e){uploadStatus.textContent=e.message}finally{button.disabled=false}
+  styles=styles.filter(s=>s.fingerprint!==fingerprint);styles.push({...profile,fingerprint});styles=styles.slice(-100);await saveStyles();await retrain();showStyle();
+  fileInput.value='';showFile();uploadStatus.textContent='Reference analyzed and neural model trained.'
+ }catch(e){uploadStatus.textContent=e.message}finally{button.disabled=clear.disabled=generate.disabled=false}
 };
 document.querySelector('#cropPos').oninput=e=>document.querySelector('#cropValue').textContent=e.target.value+'%';
 document.querySelector('#previewVoice').onclick=()=>{

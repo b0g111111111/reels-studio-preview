@@ -158,3 +158,7 @@ def analyze_reference():
 @app.get('/studio-db.js')
 def studio_db():
     return send_from_directory(ROOT,'studio-db.js',mimetype='text/javascript')
+
+@app.get('/neural-style.js')
+def neural_style():
+    return send_from_directory(ROOT,'neural-style.js',mimetype='text/javascript')
