@@ -145,3 +145,7 @@ def analyze_reference():
     except Exception:
         return jsonify(error='Could not analyze this clip. Try a shorter video.'),400
     finally: busy.release()
+
+@app.get('/studio-db.js')
+def studio_db():
+    return send_from_directory(ROOT,'studio-db.js',mimetype='text/javascript')

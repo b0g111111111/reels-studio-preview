@@ -91,6 +91,10 @@ footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
 @media(max-width:850px){.workspace{grid-template-columns:1fr}.topinner{padding:0 22px}main{padding:22px 22px 48px}.local{display:none}.hero{padding:26px}.hero-art{width:200px}}
 @media(max-width:560px){.topinner{min-height:60px;padding:0 14px;gap:8px}.brand{font-size:16px}.mark{width:30px;height:30px}nav{gap:0}nav a{font-size:12px;padding:7px 8px}main{padding:16px 13px 40px}.hero{padding:22px;min-height:0}.hero-art{display:none}.panel{padding:19px}.workspace,.stack{gap:14px}#fields{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;width:min(420px,calc(100% - 28px));box-shadow:0 12px 40px #29251e30}
+dialog::backdrop{background:#29251e66}
+#history{display:grid;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -106,7 +110,7 @@ footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
 <div class="topinner">
 <a class="brand" href="#workspace"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-film"/></svg></span>Reels Studio</a>
 <nav aria-label="Studio navigation"><a class="active" href="#workspace">Workspace</a><a href="#libraryPanel">Library</a><a href="#researchPanel">Research</a></nav>
-<div class="local"><i></i>Online workspace</div>
+<button type="button" class="textbtn" id="accountOpen">Account</button>
 </div>
 </header>
 <main>
@@ -158,6 +162,9 @@ footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
 <section class="panel" id="libraryPanel" aria-labelledby="libraryTitle">
 <div class="panel-head"><span class="stepicon"><svg><use href="#i-folder"/></svg></span><div><h2 id="libraryTitle">Output library</h2><p class="sub">Download reels from this session.</p></div></div>
 <div id="library"></div>
+<hr class="divider"><h3>Project history</h3>
+<p class="help">Scripts and settings are saved in this browser. Download finished videos before they expire.</p>
+<div id="history"></div>
 </section>
 </div>
 </div>
@@ -171,6 +178,15 @@ footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 <footer>Reels Studio · Online video workspace</footer>
 </main>
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+<div class="row"><h2 id="accountTitle">Account</h2><button type="button" class="textbtn" id="accountClose">Close</button></div>
+<p class="sub">Sign-in screen preview</p>
+<label class="field" for="accountEmail">Email</label><input id="accountEmail" type="email" placeholder="you@example.com" disabled>
+<label class="field" for="accountPassword">Password</label><input id="accountPassword" type="password" placeholder="Password" disabled>
+<div class="actions"><button class="primary" disabled>Sign in</button></div>
+<p class="help">Account sign-in is unavailable. Your workspace data is stored in this browser.</p>
+</dialog>
+<script src="/studio-db.js"></script>
 <script src="/studio-ui.js"></script>
 </body>
 </html>

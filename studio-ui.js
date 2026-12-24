@@ -10,8 +10,45 @@ for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preven
 drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fileInput.files=e.dataTransfer.files;showFile()}});
 function games(){gameClip.replaceChildren(new Option('Original 3D obby demo',''));for(const [id,f] of clips)gameClip.add(new Option(f.name,id))}
 function readStyles(){try{return JSON.parse(localStorage.getItem('reels-reference-styles')||'[]')}catch{return []}}
-let styles=readStyles();
-function saveStyles(){try{localStorage.setItem('reels-reference-styles',JSON.stringify(styles))}catch{uploadStatus.textContent='Browser storage is unavailable.'}}
+let styles=[];
+let projects=[];
+let pendingWrites=Promise.resolve();
+function persist(key,value){
+ let copy=JSON.parse(JSON.stringify(value));
+ pendingWrites=pendingWrites.catch(()=>{}).then(()=>StudioDB.write(key,copy));
+ pendingWrites.catch(()=>{uploadStatus.textContent='Browser database unavailable. Changes may not be saved.'});
+ return pendingWrites;
+}
+function saveStyles(){persist('references',styles)}
+function showHistory(){
+ let el=document.querySelector('#history');el.replaceChildren();
+ if(!projects.length){let p=document.createElement('p');p.className='empty';p.textContent='No saved projects yet.';el.append(p);return}
+ for(const p of projects){
+  let b=document.createElement('button');b.type='button';b.className='output-item';
+  b.textContent=(p.topic||'Untitled reel')+' · '+new Date(p.date).toLocaleDateString();
+  b.onclick=()=>{document.querySelector('#topic').value=p.topic;document.querySelector('#script').value=p.script;
+   document.querySelector('#voice').value=p.voice;document.querySelector('#cropPos').value=p.crop;
+   document.querySelector('#cropPos').dispatchEvent(new Event('input'));document.querySelector('#startSec').value=p.start;
+   statusEl.textContent='Project settings restored. Select reference footage again if needed.'};
+  el.append(b)
+ }
+}
+function rememberProject(p){projects.unshift(p);projects=projects.slice(0,100);persist('projects',projects);showHistory()}
+async function initDatabase(){
+ let buttons=[document.querySelector('#uploadGame'),document.querySelector('#form [type=submit]')];
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  let saved=await StudioDB.read('references');
+  if(saved===undefined){saved=readStyles();await StudioDB.write('references',saved)}
+  styles=Array.isArray(saved)?saved:[];
+  projects=await StudioDB.read('projects')||[];
+  showStyle();showHistory()
+ }catch{uploadStatus.textContent='Browser database unavailable. Changes may not persist.';showHistory()}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+const accountDialog=document.querySelector('#accountDialog');
+document.querySelector('#accountOpen').onclick=()=>accountDialog.showModal();
+document.querySelector('#accountClose').onclick=()=>accountDialog.close();
 function learnedPace(){
  if(!document.querySelector('#learnStyle').checked||!styles.length)return 'steady';
  let counts={fast:0,steady:0,calm:0};for(let s of styles)if(s.pace in counts)counts[s.pace]++;
@@ -58,12 +95,14 @@ document.querySelector('#form').onsubmit=async e=>{
  e.preventDefault();let btn=e.target.querySelector('[type=submit]');btn.disabled=true;result.replaceChildren();statusEl.textContent='Starting render…';
  try{
   let script=document.querySelector('#script').value.trim();if(!script)throw Error('Write a script or create a draft first.');
+  let snapshot={topic:document.querySelector('#topic').value,script,voice:document.querySelector('#voice').value,
+   crop:document.querySelector('#cropPos').value,start:document.querySelector('#startSec').value,date:Date.now()};
   let data=new FormData();data.append('script',script);data.append('pace',learnedPace());data.append('voice',document.querySelector('#voice').value);
   data.append('crop_position',document.querySelector('#cropPos').value);data.append('start_seconds',document.querySelector('#startSec').value);
   let f=clips.get(gameClip.value);if(f)data.append('file',f);
   let r=await fetch('/generate',{method:'POST',body:data}),j=await r.json();if(!r.ok)throw Error(j.error);
   while(true){await new Promise(resolve=>setTimeout(resolve,2000));let p=await fetch('/job/'+j.id),s=await p.json();if(!p.ok||s.error)throw Error(s.error||'Render unavailable.');statusEl.textContent=s.status;
-   if(s.status==='Ready'){let url='/video/'+j.id;latest.unshift({url,name:'reel-'+j.id.slice(0,8)+'.mp4'});let v=document.createElement('video');v.controls=true;v.src=url;result.append(v);library();break}
+   if(s.status==='Ready'){rememberProject(snapshot);let url='/video/'+j.id;latest.unshift({url,name:'reel-'+j.id.slice(0,8)+'.mp4'});let v=document.createElement('video');v.controls=true;v.src=url;result.append(v);library();break}
   }
  }catch(err){statusEl.textContent=err.message}finally{btn.disabled=false}
 };
@@ -75,6 +114,6 @@ let records=[];try{records=JSON.parse(localStorage.getItem('reels-research')||'[
 function summary(){patterns.textContent='Observations: '+records.length+'\n'+['topic','hook','structure','caption','editing'].map(k=>{let counts=new Map();for(let r of records)if(r[k])counts.set(r[k],(counts.get(r[k])||0)+1);return k+': '+[...counts].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([v,n])=>v+' ('+n+')').join(', ')}).join('\n')}
 research.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(research));if(!r.topic?.trim()){document.querySelector('#researchStatus').textContent='Enter a topic.';return}records.push(r);try{localStorage.setItem('reels-research',JSON.stringify(records))}catch{}research.reset();document.querySelector('#researchStatus').textContent='Observation saved in this browser.';summary()};
 for(const link of document.querySelectorAll('nav a'))link.addEventListener('click',()=>{document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));link.classList.add('active');if(link.hash==='#researchPanel')document.querySelector('#researchPanel details').open=true});
-games();library();summary();showStyle();
+games();library();summary();showStyle();initDatabase();
 
 
