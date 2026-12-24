@@ -9,10 +9,34 @@ for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.pr
 for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('drag')});
 drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fileInput.files=e.dataTransfer.files;showFile()}});
 function games(){gameClip.replaceChildren(new Option('Original 3D obby demo',''));for(const [id,f] of clips)gameClip.add(new Option(f.name,id))}
-document.querySelector('#uploadGame').onclick=()=>{
+function readStyles(){try{return JSON.parse(localStorage.getItem('reels-reference-styles')||'[]')}catch{return []}}
+let styles=readStyles();
+function saveStyles(){try{localStorage.setItem('reels-reference-styles',JSON.stringify(styles))}catch{uploadStatus.textContent='Browser storage is unavailable.'}}
+function learnedPace(){
+ if(!document.querySelector('#learnStyle').checked||!styles.length)return 'steady';
+ let counts={fast:0,steady:0,calm:0};for(let s of styles)if(s.pace in counts)counts[s.pace]++;
+ return Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||((a==='steady')?-1:(b==='steady')?1:0))[0]
+}
+function showStyle(){
+ let el=document.querySelector('#styleSummary');
+ if(!styles.length){el.textContent='No reference styles learned yet.';return}
+ el.textContent=styles.length+' reference(s) learned · '+learnedPace()+' caption pace. Based on motion and shot changes.'
+}
+document.querySelector('#learnStyle').onchange=showStyle;
+document.querySelector('#clearStyle').onclick=()=>{styles=[];saveStyles();showStyle();uploadStatus.textContent='Learned style cleared.'};
+document.querySelector('#uploadGame').onclick=async()=>{
  let f=fileInput.files[0];if(!f){uploadStatus.textContent='Choose a reference video first.';return}
  if(f.size>32*1024*1024||! /\.(mp4|mov|webm|m4v)$/i.test(f.name)){uploadStatus.textContent='Choose an MP4, MOV, WebM or M4V under 32 MB.';return}
- let id=String(Date.now());clips.set(id,f);games();gameClip.value=id;fileInput.value='';showFile();uploadStatus.textContent='Reference added for this session.'
+ let button=document.querySelector('#uploadGame');button.disabled=true;uploadStatus.textContent='Analyzing reference…';
+ try{
+  let data=new FormData();data.append('file',f);
+  let r=await fetch('/analyze-reference',{method:'POST',body:data}),profile=await r.json();
+  if(!r.ok)throw Error(profile.error||'Analysis failed.');
+  let id=String(Date.now());clips.set(id,f);games();gameClip.value=id;
+  let fingerprint=[f.name,f.size,f.lastModified].join('|');
+  styles=styles.filter(s=>s.fingerprint!==fingerprint);styles.push({...profile,fingerprint});styles=styles.slice(-100);saveStyles();showStyle();
+  fileInput.value='';showFile();uploadStatus.textContent='Reference analyzed and added for this session.'
+ }catch(e){uploadStatus.textContent=e.message}finally{button.disabled=false}
 };
 document.querySelector('#cropPos').oninput=e=>document.querySelector('#cropValue').textContent=e.target.value+'%';
 document.querySelector('#previewVoice').onclick=()=>{
@@ -34,7 +58,7 @@ document.querySelector('#form').onsubmit=async e=>{
  e.preventDefault();let btn=e.target.querySelector('[type=submit]');btn.disabled=true;result.replaceChildren();statusEl.textContent='Starting render…';
  try{
   let script=document.querySelector('#script').value.trim();if(!script)throw Error('Write a script or create a draft first.');
-  let data=new FormData();data.append('script',script);data.append('voice',document.querySelector('#voice').value);
+  let data=new FormData();data.append('script',script);data.append('pace',learnedPace());data.append('voice',document.querySelector('#voice').value);
   data.append('crop_position',document.querySelector('#cropPos').value);data.append('start_seconds',document.querySelector('#startSec').value);
   let f=clips.get(gameClip.value);if(f)data.append('file',f);
   let r=await fetch('/generate',{method:'POST',body:data}),j=await r.json();if(!r.ok)throw Error(j.error);
@@ -51,6 +75,6 @@ let records=[];try{records=JSON.parse(localStorage.getItem('reels-research')||'[
 function summary(){patterns.textContent='Observations: '+records.length+'\n'+['topic','hook','structure','caption','editing'].map(k=>{let counts=new Map();for(let r of records)if(r[k])counts.set(r[k],(counts.get(r[k])||0)+1);return k+': '+[...counts].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([v,n])=>v+' ('+n+')').join(', ')}).join('\n')}
 research.onsubmit=e=>{e.preventDefault();let r=Object.fromEntries(new FormData(research));if(!r.topic?.trim()){document.querySelector('#researchStatus').textContent='Enter a topic.';return}records.push(r);try{localStorage.setItem('reels-research',JSON.stringify(records))}catch{}research.reset();document.querySelector('#researchStatus').textContent='Observation saved in this browser.';summary()};
 for(const link of document.querySelectorAll('nav a'))link.addEventListener('click',()=>{document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));link.classList.add('active');if(link.hash==='#researchPanel')document.querySelector('#researchPanel details').open=true});
-games();library();summary();
+games();library();summary();showStyle();
 
 

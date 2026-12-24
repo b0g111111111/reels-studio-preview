@@ -21,7 +21,7 @@ async def speech(script,voice,path):
                 a=event['offset']/10000000
                 words.append((a,a+event['duration']/10000000,event['text']))
     return words
-def write_captions(path,words):
+def write_captions(path,words,pace="steady"):
     header='''[Script Info]
 ScriptType: v4.00+
 PlayResX: 540
@@ -34,20 +34,21 @@ Style: Reel,Liberation Sans,38,&H00FFFFFF,&H0000D7FF,&H00151515,&H80000000,-1,0,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 '''
     rows=[]
-    for i in range(0,len(words),4):
-        group=words[i:i+4]
+    count={"fast":2,"steady":3,"calm":4}.get(pace,3)
+    for i in range(0,len(words),count):
+        group=words[i:i+count]
         text=' '.join(w[2] for w in group).replace('\\','').replace('{','').replace('}','').replace('\n',' ')
         rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'
                     +r'{\fad(50,50)\fscx94\fscy94\t(0,120,\fscx100\fscy100)}'+text)
     path.write_text(header+'\n'.join(rows),encoding='utf-8-sig')
-def run_job(key,folder,source,script,voice,crop_position,start_seconds):
+def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace):
     try:
         jobs[key]['status']='Generating narration'
         audio=folder/'voice.mp3'
         words=asyncio.run(speech(script,voice,audio))
         if not words: raise ValueError('No speech timing was returned.')
         duration=min(20,words[-1][1]+.5)
-        write_captions(folder/'captions.ass',words)
+        write_captions(folder/'captions.ass',words,pace)
         jobs[key]['status']='Rendering video'
         ff=shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
         crop="crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)*CROPPOS':y='(ih-oh)/2',scale=540:960,setsar=1,fps=20,ass=captions.ass"
@@ -81,6 +82,8 @@ def generate():
         start_seconds=float(request.form.get('start_seconds',0))
         if not 0<=crop_position<=100 or not 0<=start_seconds<=86400: raise ValueError()
     except ValueError: return jsonify(error='Invalid framing settings.'),400
+    pace=request.form.get('pace','steady')
+    if pace not in ('fast','steady','calm'): return jsonify(error='Invalid caption pace.'),400
     upload=request.files.get('file')
     if upload and Path(upload.filename or '').suffix.lower() not in ('.mp4','.mov','.webm','.m4v'):
         return jsonify(error='Choose an MP4, MOV, WebM or M4V file.'),400
@@ -94,7 +97,7 @@ def generate():
             source=folder/('source'+Path(upload.filename).suffix.lower())
             upload.save(source)
         jobs[key]={'status':'Starting','folder':folder}
-        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds),daemon=True).start()
+        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds,pace),daemon=True).start()
         return jsonify(id=key)
     except Exception:
         shutil.rmtree(folder,ignore_errors=True)
@@ -126,3 +129,19 @@ def voice_preview(voice):
     try:
         return send_file(io.BytesIO(asyncio.run(sample())),mimetype='audio/mpeg')
     except Exception: return '',503
+
+@app.post('/analyze-reference')
+def analyze_reference():
+    from reference_style import analyze
+    upload=request.files.get('file')
+    if not upload or Path(upload.filename or '').suffix.lower() not in ('.mp4','.mov','.webm','.m4v'):
+        return jsonify(error='Choose an MP4, MOV, WebM or M4V file.'),400
+    if not busy.acquire(blocking=False): return jsonify(error='Studio is busy. Try again shortly.'),409
+    try:
+        with tempfile.TemporaryDirectory(prefix='reference-') as folder:
+            path=Path(folder)/('clip'+Path(upload.filename).suffix.lower())
+            upload.save(path)
+            return jsonify(analyze(path))
+    except Exception:
+        return jsonify(error='Could not analyze this clip. Try a shorter video.'),400
+    finally: busy.release()
