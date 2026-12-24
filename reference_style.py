@@ -20,7 +20,10 @@ def analyze(path):
     motion=statistics.mean(differences) if differences else 0
     brightness=statistics.mean(sum(f)/size for f in frames)
     pace='fast' if shot<1.5 or motion>22 else 'steady' if shot<3 or motion>10 else 'calm'
-    return {'duration':round(duration,2),'shotSeconds':round(shot,2),
+    pixels=len(frames)*16*16
+    mean_rgb=[sum(sum(f[c::3]) for f in frames)/pixels for c in range(3)]
+    accent=[round(165+v*90/255) for v in mean_rgb]
+    return {'accent':accent,'duration':round(duration,2),'shotSeconds':round(shot,2),
             'motion':round(motion,2),'brightness':round(brightness,2),
             'cuts':len(cuts),'pace':pace}
 

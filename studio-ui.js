@@ -11,7 +11,6 @@ drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length){fileInput.files
 function games(){gameClip.replaceChildren(new Option('Original 3D obby demo',''));for(const [id,f] of clips)gameClip.add(new Option(f.name,id))}
 function readStyles(){try{return JSON.parse(localStorage.getItem('reels-reference-styles')||'[]')}catch{return []}}
 let styles=[];
-let projects=[];
 let pendingWrites=Promise.resolve();
 function persist(key,value){
  let copy=JSON.parse(JSON.stringify(value));
@@ -20,20 +19,6 @@ function persist(key,value){
  return pendingWrites;
 }
 function saveStyles(){persist('references',styles)}
-function showHistory(){
- let el=document.querySelector('#history');el.replaceChildren();
- if(!projects.length){let p=document.createElement('p');p.className='empty';p.textContent='No saved projects yet.';el.append(p);return}
- for(const p of projects){
-  let b=document.createElement('button');b.type='button';b.className='output-item';
-  b.textContent=(p.topic||'Untitled reel')+' · '+new Date(p.date).toLocaleDateString();
-  b.onclick=()=>{document.querySelector('#topic').value=p.topic;document.querySelector('#script').value=p.script;
-   document.querySelector('#voice').value=p.voice;document.querySelector('#cropPos').value=p.crop;
-   document.querySelector('#cropPos').dispatchEvent(new Event('input'));document.querySelector('#startSec').value=p.start;
-   statusEl.textContent='Project settings restored. Select reference footage again if needed.'};
-  el.append(b)
- }
-}
-function rememberProject(p){projects.unshift(p);projects=projects.slice(0,100);persist('projects',projects);showHistory()}
 async function initDatabase(){
  let buttons=[document.querySelector('#uploadGame'),document.querySelector('#form [type=submit]')];
  buttons.forEach(b=>b.disabled=true);
@@ -41,9 +26,8 @@ async function initDatabase(){
   let saved=await StudioDB.read('references');
   if(saved===undefined){saved=readStyles();await StudioDB.write('references',saved)}
   styles=Array.isArray(saved)?saved:[];
-  projects=await StudioDB.read('projects')||[];
-  showStyle();showHistory()
- }catch{uploadStatus.textContent='Browser database unavailable. Changes may not persist.';showHistory()}
+  showStyle()
+ }catch{uploadStatus.textContent='Browser database unavailable. Changes may not persist.'}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
 const accountDialog=document.querySelector('#accountDialog');
@@ -54,10 +38,16 @@ function learnedPace(){
  let counts={fast:0,steady:0,calm:0};for(let s of styles)if(s.pace in counts)counts[s.pace]++;
  return Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||((a==='steady')?-1:(b==='steady')?1:0))[0]
 }
+function learnedAccent(){
+ if(!document.querySelector('#learnStyle').checked)return [255,220,165];
+ let colors=styles.map(s=>s.accent).filter(c=>Array.isArray(c)&&c.length===3&&c.every(v=>Number.isFinite(v)&&v>=165&&v<=255));
+ if(!colors.length)return [255,220,165];
+ return [0,1,2].map(i=>Math.round(colors.reduce((n,c)=>n+c[i],0)/colors.length));
+}
 function showStyle(){
  let el=document.querySelector('#styleSummary');
  if(!styles.length){el.textContent='No reference styles learned yet.';return}
- el.textContent=styles.length+' reference(s) learned · '+learnedPace()+' caption pace. Based on motion and shot changes.'
+ el.textContent=styles.length+' reference(s) learned · '+learnedPace()+' caption pace. Motion, shot changes and sampled colors guide captions.'
 }
 document.querySelector('#learnStyle').onchange=showStyle;
 document.querySelector('#clearStyle').onclick=()=>{styles=[];saveStyles();showStyle();uploadStatus.textContent='Learned style cleared.'};
@@ -95,14 +85,12 @@ document.querySelector('#form').onsubmit=async e=>{
  e.preventDefault();let btn=e.target.querySelector('[type=submit]');btn.disabled=true;result.replaceChildren();statusEl.textContent='Starting render…';
  try{
   let script=document.querySelector('#script').value.trim();if(!script)throw Error('Write a script or create a draft first.');
-  let snapshot={topic:document.querySelector('#topic').value,script,voice:document.querySelector('#voice').value,
-   crop:document.querySelector('#cropPos').value,start:document.querySelector('#startSec').value,date:Date.now()};
-  let data=new FormData();data.append('script',script);data.append('pace',learnedPace());data.append('voice',document.querySelector('#voice').value);
+  let data=new FormData();data.append('script',script);data.append('pace',learnedPace());data.append('accent',learnedAccent().join(','));data.append('voice',document.querySelector('#voice').value);
   data.append('crop_position',document.querySelector('#cropPos').value);data.append('start_seconds',document.querySelector('#startSec').value);
   let f=clips.get(gameClip.value);if(f)data.append('file',f);
   let r=await fetch('/generate',{method:'POST',body:data}),j=await r.json();if(!r.ok)throw Error(j.error);
   while(true){await new Promise(resolve=>setTimeout(resolve,2000));let p=await fetch('/job/'+j.id),s=await p.json();if(!p.ok||s.error)throw Error(s.error||'Render unavailable.');statusEl.textContent=s.status;
-   if(s.status==='Ready'){rememberProject(snapshot);let url='/video/'+j.id;latest.unshift({url,name:'reel-'+j.id.slice(0,8)+'.mp4'});let v=document.createElement('video');v.controls=true;v.src=url;result.append(v);library();break}
+   if(s.status==='Ready'){let url='/video/'+j.id;latest.unshift({url,name:'reel-'+j.id.slice(0,8)+'.mp4'});let v=document.createElement('video');v.controls=true;v.src=url;result.append(v);library();break}
   }
  }catch(err){statusEl.textContent=err.message}finally{btn.disabled=false}
 };

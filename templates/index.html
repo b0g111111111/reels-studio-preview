@@ -94,7 +94,7 @@ footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
 
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;width:min(420px,calc(100% - 28px));box-shadow:0 12px 40px #29251e30}
 dialog::backdrop{background:#29251e66}
-#history{display:grid;gap:8px;margin-top:12px}
+
 </style>
 </head>
 <body>
@@ -132,7 +132,7 @@ dialog::backdrop{background:#29251e66}
 <div class="actions"><label><input id="learnStyle" type="checkbox" checked> Apply learned reference style</label></div>
 <p id="styleSummary" class="help" role="status"></p>
 <div class="actions"><button type="button" class="textbtn" id="clearStyle">Clear learned style</button></div>
-<p class="help">Each uploaded clip is analyzed for motion and shot pacing. Style history stays in this browser. Analysis uses the first 20 seconds.</p>
+<p class="help">Each uploaded clip is analyzed for motion, shot pacing and color. Style history stays in this browser. Analysis uses the first 20 seconds.</p>
 <label class="field" for="gameClip">Reference library</label><select id="gameClip"></select>
 </section>
 <section class="panel" aria-labelledby="narrationTitle">
@@ -162,9 +162,7 @@ dialog::backdrop{background:#29251e66}
 <section class="panel" id="libraryPanel" aria-labelledby="libraryTitle">
 <div class="panel-head"><span class="stepicon"><svg><use href="#i-folder"/></svg></span><div><h2 id="libraryTitle">Output library</h2><p class="sub">Download reels from this session.</p></div></div>
 <div id="library"></div>
-<hr class="divider"><h3>Project history</h3>
-<p class="help">Scripts and settings are saved in this browser. Download finished videos before they expire.</p>
-<div id="history"></div>
+
 </section>
 </div>
 </div>

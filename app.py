@@ -21,7 +21,7 @@ async def speech(script,voice,path):
                 a=event['offset']/10000000
                 words.append((a,a+event['duration']/10000000,event['text']))
     return words
-def write_captions(path,words,pace="steady"):
+def write_captions(path,words,pace="steady",accent=(255,220,165)):
     header='''[Script Info]
 ScriptType: v4.00+
 PlayResX: 540
@@ -37,18 +37,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     count={"fast":2,"steady":3,"calm":4}.get(pace,3)
     for i in range(0,len(words),count):
         group=words[i:i+count]
-        text=' '.join(w[2] for w in group).replace('\\','').replace('{','').replace('}','').replace('\n',' ')
-        rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'
-                    +r'{\fad(50,50)\fscx94\fscy94\t(0,120,\fscx100\fscy100)}'+text)
+        clean=lambda t:t.replace('\\','').replace('{','').replace('}','').replace('\n',' ')
+        first=clean(group[0][2])
+        rest=' '.join(clean(w[2]) for w in group[1:])
+        color=f'{accent[2]:02X}{accent[1]:02X}{accent[0]:02X}'
+        fade,scale,settle={'fast':(25,90,75),'steady':(50,94,120),'calm':(90,98,180)}.get(pace,(50,94,120))
+        tags=rf'{{\fad({fade},{fade})\fscx{scale}\fscy{scale}\t(0,{settle},\fscx100\fscy100)\c&H{color}&}}'
+        text=first+(r'{\c&HFFFFFF&} '+rest if rest else '')
+        rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'+tags+text)
     path.write_text(header+'\n'.join(rows),encoding='utf-8-sig')
-def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace):
+def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace,accent):
     try:
         jobs[key]['status']='Generating narration'
         audio=folder/'voice.mp3'
         words=asyncio.run(speech(script,voice,audio))
         if not words: raise ValueError('No speech timing was returned.')
         duration=min(20,words[-1][1]+.5)
-        write_captions(folder/'captions.ass',words,pace)
+        write_captions(folder/'captions.ass',words,pace,accent)
         jobs[key]['status']='Rendering video'
         ff=shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
         crop="crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)*CROPPOS':y='(ih-oh)/2',scale=540:960,setsar=1,fps=20,ass=captions.ass"
@@ -84,6 +89,10 @@ def generate():
     except ValueError: return jsonify(error='Invalid framing settings.'),400
     pace=request.form.get('pace','steady')
     if pace not in ('fast','steady','calm'): return jsonify(error='Invalid caption pace.'),400
+    try:
+        accent=tuple(int(v) for v in request.form.get('accent','255,220,165').split(','))
+        if len(accent)!=3 or any(v<165 or v>255 for v in accent): raise ValueError()
+    except ValueError: return jsonify(error='Invalid caption color.'),400
     upload=request.files.get('file')
     if upload and Path(upload.filename or '').suffix.lower() not in ('.mp4','.mov','.webm','.m4v'):
         return jsonify(error='Choose an MP4, MOV, WebM or M4V file.'),400
@@ -97,7 +106,7 @@ def generate():
             source=folder/('source'+Path(upload.filename).suffix.lower())
             upload.save(source)
         jobs[key]={'status':'Starting','folder':folder}
-        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds,pace),daemon=True).start()
+        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds,pace,accent),daemon=True).start()
         return jsonify(id=key)
     except Exception:
         shutil.rmtree(folder,ignore_errors=True)
