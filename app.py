@@ -46,7 +46,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         text=first+(r'{\c&HFFFFFF&} '+rest if rest else '')
         rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'+tags+text)
     path.write_text(header+'\n'.join(rows),encoding='utf-8-sig')
-def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace,accent):
+def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace,accent,attachments=None):
     try:
         jobs[key]['status']='Generating narration'
         audio=folder/'voice.mp3'
@@ -58,10 +58,20 @@ def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace,acce
         ff=shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
         crop="crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)*CROPPOS':y='(ih-oh)/2',scale=540:960,setsar=1,fps=20,ass=captions.ass"
         crop=crop.replace("CROPPOS",str(crop_position/100))
-        args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-ss',str(start_seconds),'-i',str(source),
-              '-i',str(audio),'-map','0:v','-map','1:a','-vf',crop,'-filter_threads','1','-t',str(duration),
-              '-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p',
-              '-c:a','aac','-b:a','96k','-movflags','+faststart',str(folder/'reel.mp4')]
+        if attachments:
+            from attachments import montage_args
+            args,filters=montage_args(ff,attachments,duration,crop_position,start_seconds)
+            args+=['-i',str(audio),'-filter_complex_threads','1','-filter_complex',filters,
+                   '-map','[out]','-map',str(len(attachments))+':a']
+        else:
+            args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-ss',str(start_seconds),'-i',str(source),
+                  '-i',str(audio),'-map','0:v','-map','1:a','-vf',crop,'-filter_threads','1','-t',str(duration),
+                  '-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p',
+                  '-c:a','aac','-b:a','96k','-movflags','+faststart',str(folder/'reel.mp4')]
+        if attachments:
+            args+=['-t',str(duration),'-c:v','libx264','-threads','1','-preset','ultrafast',
+                   '-crf','25','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k',
+                   '-movflags','+faststart',str(folder/'reel.mp4')]
         subprocess.run(args,cwd=folder,check=True,capture_output=True,timeout=600)
         jobs[key].update(status='Ready',finished=time.time())
     except Exception:
@@ -93,6 +103,10 @@ def generate():
         accent=tuple(int(v) for v in request.form.get('accent','255,220,165').split(','))
         if len(accent)!=3 or any(v<165 or v>255 for v in accent): raise ValueError()
     except ValueError: return jsonify(error='Invalid caption color.'),400
+    from attachments import IMAGES, VIDEOS
+    extra=request.files.getlist('attachments')
+    if len(extra)>6 or any(Path(f.filename or '').suffix.lower() not in IMAGES|VIDEOS for f in extra):
+        return jsonify(error='Choose up to 6 photos or videos.'),400
     upload=request.files.get('file')
     if upload and Path(upload.filename or '').suffix.lower() not in ('.mp4','.mov','.webm','.m4v'):
         return jsonify(error='Choose an MP4, MOV, WebM or M4V file.'),400
@@ -105,8 +119,13 @@ def generate():
         if upload:
             source=folder/('source'+Path(upload.filename).suffix.lower())
             upload.save(source)
+        media=[]
+        for i,f in enumerate(extra):
+            path=folder/('attachment-'+str(i)+Path(f.filename).suffix.lower())
+            f.save(path)
+            media.append(path)
         jobs[key]={'status':'Starting','folder':folder}
-        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds,pace,accent),daemon=True).start()
+        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds,pace,accent,media),daemon=True).start()
         return jsonify(id=key)
     except Exception:
         shutil.rmtree(folder,ignore_errors=True)
@@ -166,3 +185,29 @@ def neural_style():
 @app.get('/reel-history.js')
 def reel_history():
     return send_from_directory(ROOT,'reel-history.js',mimetype='text/javascript')
+
+@app.post('/inspect-attachment')
+def inspect_attachment():
+    from attachments import IMAGES, VIDEOS, TEXT, DOCS, extract_text, image_profile
+    from reference_style import analyze
+    upload=request.files.get('file')
+    ext=Path(upload.filename or '').suffix.lower() if upload else ''
+    if ext not in IMAGES|VIDEOS|TEXT|DOCS:
+        return jsonify(error='Unsupported attachment type.'),400
+    if not busy.acquire(blocking=False): return jsonify(error='Studio is busy. Try again shortly.'),409
+    try:
+        with tempfile.TemporaryDirectory(prefix='attachment-') as folder:
+            path=Path(folder)/('file'+ext)
+            upload.save(path)
+            if ext in TEXT|DOCS: return jsonify(kind='document',text=extract_text(path))
+            if request.form.get('learn')=='yes':
+                profile=image_profile(path) if ext in IMAGES else analyze(path)
+                return jsonify(kind='media',profile=profile)
+            return jsonify(kind='media')
+    except Exception:
+        return jsonify(error='Could not read this attachment.'),400
+    finally: busy.release()
+
+@app.get('/attachment-ui.js')
+def attachment_ui():
+    return send_from_directory(ROOT,'attachment-ui.js',mimetype='text/javascript')

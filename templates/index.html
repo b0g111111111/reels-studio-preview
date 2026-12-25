@@ -105,7 +105,13 @@ dialog::backdrop{background:#29251e66}
 .recent-link{flex:1;min-width:0;text-align:left;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent-link:hover,.recent-delete:hover{background:var(--sand)}
 @media(max-width:950px){.shell{display:block}.recent{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:14px 20px}.recent h2{margin-bottom:5px}.recent-row{display:inline-flex;max-width:200px;margin-right:8px}}
-[hidden]{display:none!important}</style>
+[hidden]{display:none!important}
+.attachments{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.attach-pick{position:relative;overflow:hidden;cursor:pointer}
+.attach-pick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.attachment-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:13px;overflow-wrap:anywhere}
+.attachment-row span{min-width:0}
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -157,6 +163,13 @@ dialog::backdrop{background:#29251e66}
 <audio id="voiceAudio" controls hidden></audio>
 <label class="field" for="script">Video script <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
 <textarea id="script" rows="6" maxlength="220" placeholder="Write up to 220 characters, or draft one from the topic."></textarea>
+<div class="attachments">
+<div class="actions"><label class="button secondary attach-pick">+ Attach files
+<input id="attachmentInput" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.m4v,.txt,.md,.csv,.json,.py,.js,.html,.css,.pdf,.docx"></label></div>
+<p class="help">Add photos, videos, text, PDF or DOCX files. Up to 6 files, 28 MB total. Visual files are used in order in your reel. Documents can guide the script.</p>
+<label class="field"><input id="learnAttachments" type="checkbox" checked> Train visual style from attached photos and videos</label>
+<div id="attachmentList"></div><p id="attachmentStatus" class="status" role="status"></p>
+</div>
 <div class="actions"><button type="button" class="secondary" id="draft">Draft script</button><button type="submit" class="primary">Generate video <span aria-hidden="true">→</span></button></div>
 </form>
 <p id="status" class="status" role="status"></p><div id="result"></div>
@@ -200,6 +213,7 @@ dialog::backdrop{background:#29251e66}
 <script src="/reel-history.js"></script>
 <script src="/neural-style.js"></script>
 <script src="/studio-ui.js"></script>
+<script src="/attachment-ui.js"></script>
 </body>
 </html>
 
