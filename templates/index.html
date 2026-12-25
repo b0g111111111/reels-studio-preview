@@ -111,6 +111,47 @@ dialog::backdrop{background:#000a}
 @media(max-width:700px){.workspace{grid-template-columns:1fr}.topinner{padding:0 14px;gap:8px;min-height:60px}.brand{font-size:16px}.mark{width:32px;height:32px}nav{gap:0}nav a{font-size:12px;padding:7px 8px}nav .icon{display:none}main{padding:16px 13px 40px}.hero{min-height:150px;padding:20px}.hero-art{width:135px}.hero p{font-size:14px}.panel{padding:18px}#fields{grid-template-columns:1fr}}
 @media(max-width:450px){.hero-art{display:none}.hero{min-height:0}.panel-head{gap:9px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Motion and interaction */
+.hero{isolation:isolate}
+.hero:before{content:"";position:absolute;z-index:-1;inset:-35%;pointer-events:none;background:radial-gradient(ellipse at 75% 45%,#ff752a18 0%,transparent 48%);animation:ambientGlow 9s ease-in-out infinite alternate}
+.hero-copy{animation:enterCopy .65s cubic-bezier(.2,.7,.2,1) both}
+.hero-art{animation:artEnter .85s cubic-bezier(.2,.7,.2,1) both}
+.art-float{animation:tileDrift 4.8s ease-in-out infinite;animation-delay:var(--delay,0s)}
+.art-orbit{animation:orbitDash 14s linear infinite}
+.art-glow{animation:glowPulse 5s ease-in-out infinite;transform-origin:center}
+.panel{transition:border-color .25s ease,box-shadow .25s ease}
+.panel:hover{border-color:#574435;box-shadow:0 8px 26px #0003}
+.panel.motion-pending{opacity:0;transform:translateY(22px)}
+.panel.motion-visible{animation:panelEnter .55s cubic-bezier(.2,.7,.2,1) both}
+button,.button,nav a,.recent-link,.recent-delete,.drop,.output-item{transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+button:not(:disabled):active,.button:active{transform:scale(.97)}
+.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 5px 20px #ff792f42}
+.secondary:hover,.textbtn:hover,.drop:hover{transform:translateY(-1px)}
+nav a .icon,.stepicon svg,.drop svg{transition:transform .25s ease}
+nav a:hover .icon,.panel-head:hover .stepicon svg{transform:translateY(-2px)}
+.drop:hover svg{transform:translateY(-3px)}
+input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+.motion-toggle{background:#26221f;border:1px solid #4c392c;color:var(--accent-light);padding:8px 11px;font-size:12px;white-space:nowrap}
+.motion-toggle .icon{width:16px;height:16px}
+@keyframes enterCopy{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes artEnter{from{opacity:0;transform:translateX(20px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes tileDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes orbitDash{to{stroke-dashoffset:-90}}
+@keyframes glowPulse{0%,100%{opacity:.65}50%{opacity:1}}
+@keyframes ambientGlow{from{transform:translateX(-3%);opacity:.55}to{transform:translateX(4%);opacity:1}}
+@keyframes panelEnter{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+[data-motion=off] *,[data-motion=off] *:before,[data-motion=off] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+[data-motion=off] .panel.motion-pending{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*:before,*:after{animation:none!important;transition:none!important}
+ .panel.motion-pending{opacity:1;transform:none}
+}
+@media(max-width:560px){.topinner{flex-wrap:wrap;padding-top:10px;gap:8px}.topinner nav{order:3;width:100%;justify-content:center;padding-bottom:7px}.motion-toggle{margin-left:auto}}
+@media(max-width:700px){.motion-toggle{padding:7px}.motion-toggle .icon{width:14px;height:14px}.motion-label{display:none}}
+
 </style>
 </head>
 <body>
@@ -125,12 +166,14 @@ dialog::backdrop{background:#000a}
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
 <symbol id="i-clip" viewBox="0 0 24 24"><path d="m8 12 7-7a4 4 0 0 1 6 6L11 21a6 6 0 0 1-8-8L13 3m-6 12 9-9"/></symbol>
+<symbol id="i-motion" viewBox="0 0 24 24"><path d="M3 8h8M2 12h5m-3 4h7"/><circle cx="16" cy="12" r="5"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm8 0v6h5M8 13h8m-8 4h6"/></symbol>
 </svg>
 <header class="topbar">
 <div class="topinner">
 <a class="brand" href="#workspace"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-film"/></svg></span>Reels Studio</a>
 <nav aria-label="Studio navigation"><a class="active" href="#workspace"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Workspace</a><a href="#libraryPanel"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Library</a><a href="#researchPanel"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Research</a></nav>
+<button type="button" class="motion-toggle" id="motionToggle" aria-pressed="true" aria-label="Turn motion off"><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg><span class="motion-label">Motion on</span></button>
 
 </div>
 </header>
@@ -147,24 +190,24 @@ dialog::backdrop{background:#000a}
  <linearGradient id="tileMetal" x2="1" y2="1"><stop stop-color="#f4d6bf"/><stop offset=".4" stop-color="#ba9c87"/><stop offset=".55" stop-color="#4e4540"/><stop offset="1" stop-color="#252222"/></linearGradient>
  <radialGradient id="artGlow"><stop stop-color="#f8752b" stop-opacity=".27"/><stop offset="1" stop-color="#f8752b" stop-opacity="0"/></radialGradient>
 </defs>
-<ellipse cx="220" cy="131" rx="212" ry="111" fill="url(#artGlow)"/>
-<path d="M27 183Q205 -12 405 163" fill="none" stroke="#65432e" stroke-width="1" stroke-dasharray="3 6"/>
-<g transform="translate(20 128) rotate(-39 34 46)">
+<ellipse class="art-glow" cx="220" cy="131" rx="212" ry="111" fill="url(#artGlow)"/>
+<path class="art-orbit" d="M27 183Q205 -12 405 163" fill="none" stroke="#65432e" stroke-width="1" stroke-dasharray="3 6"/>
+<g class="art-float" style="--delay:-0.55s"><g transform="translate(20 128) rotate(-39 34 46)">
  <rect x="2" y="4" width="68" height="92" rx="9" fill="#100e0d"/>
  <rect width="68" height="92" rx="9" fill="url(#tileEdge)" stroke="#665348"/>
  <rect x="5" y="5" width="58" height="82" rx="6" fill="#272322"/>
  <path d="M8 69 31 32 60 52 39 82z" fill="url(#tileMetal)"/>
  <path d="m31 32 29 20-6 7-28-19z" fill="url(#tileOrange)"/>
-</g>
-<g transform="translate(91 56) rotate(-20 36 48)">
+</g></g>
+<g class="art-float" style="--delay:-1.1s"><g transform="translate(91 56) rotate(-20 36 48)">
  <rect x="3" y="5" width="72" height="96" rx="10" fill="#100e0d"/>
  <rect width="72" height="96" rx="10" fill="url(#tileEdge)" stroke="#766050"/>
  <rect x="5" y="5" width="62" height="86" rx="7" fill="#382a22"/>
  <path d="m12 65 23-42 25 13-22 43z" fill="url(#tileOrange)"/>
  <path d="m35 23 25 13 3 11-24-13z" fill="#ffad70"/>
  <path d="m38 79 22-43 3 11-22 42z" fill="#9a3a18"/>
-</g>
-<g transform="translate(174 23) rotate(-3 38 52)">
+</g></g>
+<g class="art-float" style="--delay:-1.6500000000000001s"><g transform="translate(174 23) rotate(-3 38 52)">
  <rect x="3" y="5" width="76" height="104" rx="11" fill="#100e0d"/>
  <rect width="76" height="104" rx="11" fill="url(#tileEdge)" stroke="#806451"/>
  <rect x="5" y="5" width="66" height="94" rx="7" fill="#211d1b"/>
@@ -172,21 +215,21 @@ dialog::backdrop{background:#000a}
  <path d="M19 43 38 34 59 44 39 55z" fill="#ff9a53"/>
  <path d="M19 43v25l20 12V55z" fill="url(#tileOrange)"/>
  <path d="M39 55v25l20-12V44z" fill="#a7431d"/>
-</g>
-<g transform="translate(261 43) rotate(19 37 49)">
+</g></g>
+<g class="art-float" style="--delay:-2.2s"><g transform="translate(261 43) rotate(19 37 49)">
  <rect x="3" y="5" width="74" height="98" rx="10" fill="#100e0d"/>
  <rect width="74" height="98" rx="10" fill="url(#tileEdge)" stroke="#806451"/>
  <rect x="5" y="5" width="64" height="88" rx="7" fill="#30251e"/>
  <path d="m10 73 27-50 25 15-25 48z" fill="url(#tileMetal)"/>
  <path d="m37 23 25 15-7 15-25-15z" fill="url(#tileOrange)"/>
-</g>
-<g transform="translate(343 103) rotate(38 32 43)">
+</g></g>
+<g class="art-float" style="--delay:-2.75s"><g transform="translate(343 103) rotate(38 32 43)">
  <rect x="3" y="5" width="64" height="86" rx="9" fill="#100e0d"/>
  <rect width="64" height="86" rx="9" fill="url(#tileEdge)" stroke="#665348"/>
  <rect x="5" y="5" width="54" height="76" rx="6" fill="#26211e"/>
  <circle cx="32" cy="42" r="21" fill="url(#tileOrange)"/>
  <path d="M16 48q17-23 32-12" fill="none" stroke="#ffb277" stroke-width="3"/>
-</g>
+</g></g>
 <g transform="translate(204 158)">
  <circle cx="14" cy="14" r="14" fill="#ff792f"/>
  <path d="m11 8 9 6-9 6z" fill="#24170e"/>
@@ -264,6 +307,41 @@ dialog::backdrop{background:#000a}
 <script src="/neural-style.js"></script>
 <script src="/studio-ui.js"></script>
 <script src="/attachment-ui.js"></script>
+<script>
+(()=>{
+ const root=document.documentElement,button=document.querySelector('#motionToggle');
+ const preference=matchMedia('(prefers-reduced-motion: reduce)');
+ let saved=null,observer;
+ try{saved=localStorage.getItem('studio-motion')}catch{}
+ function apply(on){
+  root.dataset.motion=on?'on':'off';
+  button.setAttribute('aria-pressed',String(on));
+  button.querySelector('.motion-label').textContent=on?'Motion on':'Motion off';
+  button.setAttribute('aria-label',on?'Turn motion off':'Turn motion on');
+  if(!on)document.querySelectorAll('.motion-pending').forEach(p=>p.classList.remove('motion-pending'));
+ }
+ apply(saved===null?!preference.matches:saved==='on'&&!preference.matches);
+ button.onclick=()=>{
+  if(preference.matches){apply(false);return}
+  let on=root.dataset.motion!=='on';apply(on);
+  saved=on?'on':'off';try{localStorage.setItem('studio-motion',saved)}catch{}
+ };
+ preference.addEventListener('change',()=>apply(!preference.matches&&saved!=='off'));
+ if('IntersectionObserver' in window&&root.dataset.motion==='on'){
+  observer=new IntersectionObserver(entries=>{
+   for(const e of entries)if(e.isIntersecting){
+    e.target.classList.remove('motion-pending');e.target.classList.add('motion-visible');observer.unobserve(e.target)
+   }
+  },{threshold:.08});
+  document.querySelectorAll('.panel').forEach(p=>{
+   if(p.getBoundingClientRect().top>innerHeight){
+    p.classList.add('motion-pending');observer.observe(p);
+    p.addEventListener('focusin',()=>{p.classList.remove('motion-pending');observer.unobserve(p)},{once:true})
+   }
+  });
+ }
+})();
+</script>
 </body>
 </html>
 
