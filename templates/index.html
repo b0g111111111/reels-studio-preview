@@ -5,140 +5,193 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reels Studio</title>
 <style>
-:root{color-scheme:light;--paper:#f5f1e8;--card:#fffdf7;--ink:#29251e;--muted:#6b6255;--line:#ddd3c2;--rust:#9d492e;--rust-dark:#76351f;--sand:#ede3d2;--olive:#566044;--shadow:0 3px 12px rgba(66,45,24,.045)}
+:root{color-scheme:dark;--paper:#181818;--card:#222222;--field:#191919;--ink:#f2f0ed;--muted:#aaa6a1;--line:#383633;--accent:#ff792f;--accent-light:#ff9b60;--sand:#32271f;--olive:#c8b9aa}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",Arial,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit}
 button,a,input,textarea,select{outline-offset:3px}
-:focus-visible{outline:2px solid var(--rust)}
-a{color:var(--rust-dark);text-decoration-thickness:1px;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent)}
+a{color:var(--accent-light);text-underline-offset:3px}
 button{cursor:pointer}
 button:disabled{opacity:.55;cursor:wait}
-.topbar{border-bottom:1px solid var(--line);background:#faf6ed}
-.topinner{max-width:1200px;margin:auto;min-height:72px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-weight:750;font-size:18px;letter-spacing:-.045em}
-.mark{width:36px;height:36px;border-radius:10px;background:var(--rust);display:grid;place-items:center;color:#fff7e9}
-.mark svg{width:23px;height:23px}
-nav{display:flex;align-items:center;gap:6px}
-nav a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
-nav a:hover,nav a.active{color:var(--rust-dark);background:#ecdfce}
-.local{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;white-space:nowrap}
-.local i{width:8px;height:8px;border-radius:50%;background:var(--olive)}
-main{max-width:1200px;margin:0 auto;padding:30px 36px 64px}
-.hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:32px 38px;background:#e9ddc9;border:1px solid #d9c9b0;border-radius:20px;margin-bottom:26px;min-height:200px}
-.hero-copy{position:relative;z-index:1;max-width:630px}
-.eyebrow{display:block;margin:0 0 8px;color:var(--rust-dark);font-size:11px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.icon,.stepicon svg,.mark svg,.drop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.topbar{border-bottom:1px solid var(--line);background:#1b1b1b}
+.topinner{min-height:68px;padding:0 30px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:750;letter-spacing:-.055em;white-space:nowrap}
+.mark{width:38px;height:38px;border-radius:12px;background:var(--accent);display:grid;place-items:center;color:#171310}
+.mark svg{width:24px;height:24px;stroke-width:2}
+nav{display:flex;align-items:center;gap:5px}
+nav a{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+nav .icon{width:17px;height:17px}
+nav a:hover,nav a.active{color:var(--ink);background:#302a25}
+nav a.active .icon{color:var(--accent)}
+.shell{display:flex;align-items:stretch;min-height:calc(100vh - 68px)}
+.recent{width:220px;flex:none;background:#1b1b1b;border-right:1px solid var(--line);padding:25px 16px}
+.recent h2{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:650;letter-spacing:0;margin-bottom:15px}
+.recent h2 .icon{color:var(--accent);width:18px;height:18px}
+.recent-row{display:flex;align-items:center;gap:3px;margin:5px 0}
+.recent-link,.recent-delete{border:0;background:transparent;color:var(--muted);font-size:13px;padding:9px;border-radius:8px}
+.recent-link{flex:1;min-width:0;text-align:left;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-link:hover,.recent-delete:hover{background:#302a25;color:var(--ink)}
+main{max-width:1300px;margin:0 auto;padding:28px 32px 60px;min-width:0;width:100%}
+.hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:32px 36px;background:radial-gradient(ellipse at 80% 45%,#39271c 0%,#24201d 40%,#1e1e1e 76%);border:1px solid #3b332c;border-radius:20px;margin-bottom:24px;min-height:230px}
+.hero-copy{position:relative;z-index:1;min-width:0}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;margin:0 0 13px;color:var(--accent-light);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
 h1,h2,h3,p{margin:0}
-h1,h2,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:500}
-h1{font-size:clamp(40px,5vw,64px);line-height:1.04;letter-spacing:-.055em}
-.hero p{color:#574b3c;margin-top:12px;font-size:16px;max-width:540px}
-.hero-art{width:clamp(190px,27vw,340px);flex:none;display:block}
-.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:22px;align-items:start}
-.stack{display:grid;gap:20px;min-width:0}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);min-width:0}
-.panel-head{display:flex;gap:13px;align-items:flex-start;margin-bottom:19px}
-.stepicon{width:38px;height:38px;flex:none;border-radius:11px;background:var(--sand);color:var(--rust-dark);display:grid;place-items:center}
-.stepicon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-h2{font-size:27px;line-height:1.16;letter-spacing:-.035em}
-h3{font-size:16px;font-weight:700}
+h1,h2,.serif{font-family:"Segoe UI",Arial,sans-serif;font-weight:650}
+h1{font-size:clamp(42px,5.4vw,76px);line-height:1;letter-spacing:-.075em}
+.hero p{color:#c1b8af;margin-top:14px;font-size:16px;max-width:440px}
+.hero-art{width:clamp(190px,30vw,410px);flex:none;display:block;overflow:visible}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(235px,.85fr);gap:18px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:22px;min-width:0}
+.panel-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:18px}
+.stepicon{width:39px;height:39px;flex:none;border-radius:11px;background:var(--sand);color:var(--accent-light);display:grid;place-items:center;border:1px solid #4d3425}
+.stepicon svg{width:21px;height:21px}
+h2{font-size:24px;line-height:1.18;letter-spacing:-.045em}
+h3{font-size:16px;font-weight:650}
 .sub,.help{color:var(--muted);font-size:14px}
 .sub{margin-top:4px}
-.help{font-size:12px;line-height:1.45;margin-top:6px}
+.help{font-size:12px;line-height:1.5;margin-top:6px}
 label.field{display:block;font-weight:650;font-size:13px;margin:16px 0 6px}
-input:not([type=file]):not([type=range]),textarea,select{width:100%;min-width:0;padding:10px 12px;border:1px solid #cfc3b1;border-radius:9px;background:#fffdf8;color:var(--ink);font:inherit}
-input::placeholder,textarea::placeholder{color:#817565;opacity:1}
+input:not([type=file]):not([type=range]):not([type=checkbox]),textarea,select{width:100%;min-width:0;padding:10px 12px;border:1px solid #45413d;border-radius:9px;background:var(--field);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#8e8984;opacity:1}
 textarea{resize:vertical;min-height:120px}
 select{cursor:pointer}
-input[type=range]{width:100%;accent-color:var(--rust);cursor:pointer;margin:8px 0 0}
-input[type=number]{max-width:150px}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;margin:8px 0 0}
+input[type=checkbox]{accent-color:var(--accent);vertical-align:middle}
 button,.button{border:1px solid transparent;border-radius:9px;padding:10px 15px;font-weight:700;font-size:14px;line-height:1.3;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
-.primary{background:var(--rust);color:#fffaf1}
-.primary:hover:not(:disabled){background:var(--rust-dark)}
-.secondary{background:#f5eee1;border-color:#d4c6b1;color:#443829}
-.secondary:hover:not(:disabled){background:#e9ddc9}
-.textbtn{background:transparent;border-color:var(--line);color:var(--rust-dark)}
-.textbtn:hover{background:var(--sand)}
-.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:17px}
-.drop{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:4px;padding:23px 14px;background:#f8f2e7;border:1.5px dashed #bba68b;border-radius:12px;cursor:pointer;color:var(--ink)}
-.drop:hover,.drop.drag{background:#eee1cf;border-color:var(--rust)}
-.drop svg{width:25px;height:25px;stroke:var(--rust);fill:none;stroke-width:1.6;margin-bottom:3px}
+button .icon,.button .icon{width:17px;height:17px}
+.primary{background:var(--accent);color:#171310}
+.primary:hover:not(:disabled){background:var(--accent-light)}
+.secondary{background:#302923;border-color:#4c392c;color:#ffd0b3}
+.secondary:hover:not(:disabled){background:#3b2e25}
+.textbtn{background:transparent;border-color:var(--line);color:var(--muted)}
+.textbtn:hover{background:#302a25;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.drop{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:4px;padding:22px 14px;background:#1d1b19;border:1px dashed #68503d;border-radius:12px;cursor:pointer;color:var(--ink)}
+.drop:hover,.drop.drag{background:#2c231d;border-color:var(--accent)}
+.drop svg{width:27px;height:27px;stroke:var(--accent-light);margin-bottom:4px}
 .drop strong{font-size:15px}
 .drop span{font-size:12px;color:var(--muted)}
 .drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.drop:focus-within{outline:2px solid var(--rust);outline-offset:3px}
-.status{font-size:13px;color:var(--olive);overflow-wrap:anywhere;margin-top:9px}
+.drop:focus-within,.attach-pick:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.status{font-size:13px;color:var(--accent-light);overflow-wrap:anywhere;margin-top:9px}
 .status:empty{display:none}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.value{font-size:12px;font-weight:700;color:var(--rust-dark);background:var(--sand);padding:3px 8px;border-radius:20px}
+.value{font-size:12px;font-weight:700;color:var(--accent-light);background:var(--sand);padding:3px 9px;border-radius:20px}
 .divider{border:0;border-top:1px solid var(--line);margin:19px 0}
 #voiceAudio{width:100%;height:38px;margin-top:10px}
-video{display:block;width:100%;max-width:310px;border-radius:11px;background:#252016}
+video{display:block;width:100%;max-width:310px;border-radius:11px;background:#111}
 #result video{margin-top:15px}
 #library{display:grid;gap:9px}
-.output-item{display:flex;align-items:center;gap:10px;padding:10px 11px;background:#f7f1e6;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere;font-size:13px;text-decoration:none;color:var(--rust-dark)}
-.output-item svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+.output-item{display:flex;align-items:center;gap:10px;padding:10px 11px;background:#292624;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere;font-size:13px;text-decoration:none;color:var(--accent-light)}
 .latest-video{max-width:210px;margin:0 auto 7px}
-.empty{color:var(--muted);font-size:14px;padding:14px 0}
-.research{margin-top:22px}
-details summary{font-weight:700;cursor:pointer;color:var(--rust-dark);padding:4px 0}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+.research{margin-top:18px}
+details summary{font-weight:700;cursor:pointer;color:var(--ink);padding:4px 0}
 details .sub{margin:10px 0}
 #fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 #fields label{font-size:13px;font-weight:650;margin-top:10px}
 #fields textarea{display:block;min-height:65px;margin-top:5px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 "Segoe UI",Arial,sans-serif;color:var(--muted)}
 footer{margin-top:23px;color:var(--muted);font-size:12px;text-align:center}
-@media(max-width:850px){.workspace{grid-template-columns:1fr}.topinner{padding:0 22px}main{padding:22px 22px 48px}.local{display:none}.hero{padding:26px}.hero-art{width:200px}}
-@media(max-width:560px){.topinner{min-height:60px;padding:0 14px;gap:8px}.brand{font-size:16px}.mark{width:30px;height:30px}nav{gap:0}nav a{font-size:12px;padding:7px 8px}main{padding:16px 13px 40px}.hero{padding:22px;min-height:0}.hero-art{display:none}.panel{padding:19px}.workspace,.stack{gap:14px}#fields{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-
-dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;width:min(420px,calc(100% - 28px));box-shadow:0 12px 40px #29251e30}
-dialog::backdrop{background:#29251e66}
-
-
-.shell{display:flex;align-items:stretch;min-height:calc(100vh - 72px)}
-.recent{width:230px;flex:none;background:#faf6ed;border-right:1px solid var(--line);padding:24px 15px}
-.shell main{width:100%;min-width:0}
-.recent h2{font-size:22px;margin-bottom:14px}
-.recent-row{display:flex;align-items:center;gap:3px;margin:5px 0}
-.recent-link,.recent-delete{border:0;background:transparent;color:var(--ink);font-size:13px;padding:9px;border-radius:8px}
-.recent-link{flex:1;min-width:0;text-align:left;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.recent-link:hover,.recent-delete:hover{background:var(--sand)}
-@media(max-width:950px){.shell{display:block}.recent{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:14px 20px}.recent h2{margin-bottom:5px}.recent-row{display:inline-flex;max-width:200px;margin-right:8px}}
-[hidden]{display:none!important}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:26px;width:min(420px,calc(100% - 28px));box-shadow:0 16px 50px #0008}
+dialog::backdrop{background:#000a}
 .attachments{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .attach-pick{position:relative;overflow:hidden;cursor:pointer}
 .attach-pick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .attachment-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:13px;overflow-wrap:anywhere}
 .attachment-row span{min-width:0}
+[hidden]{display:none!important}
+@media(max-width:1100px){.recent{width:175px;padding:20px 12px}main{padding:24px 22px 48px}.hero{padding:26px}.workspace{grid-template-columns:minmax(0,1.3fr) minmax(210px,.8fr)}}
+@media(max-width:950px){.shell{display:block}.recent{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}.recent h2{margin-bottom:5px}.recent-row{display:inline-flex;max-width:200px;margin-right:8px}}
+@media(max-width:700px){.workspace{grid-template-columns:1fr}.topinner{padding:0 14px;gap:8px;min-height:60px}.brand{font-size:16px}.mark{width:32px;height:32px}nav{gap:0}nav a{font-size:12px;padding:7px 8px}nav .icon{display:none}main{padding:16px 13px 40px}.hero{min-height:150px;padding:20px}.hero-art{width:135px}.hero p{font-size:14px}.panel{padding:18px}#fields{grid-template-columns:1fr}}
+@media(max-width:450px){.hero-art{display:none}.hero{min-height:0}.panel-head{gap:9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
-<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></symbol>
-<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 4v16M16 4v16M3 9h5m-5 6h5m8-6h5m-5 6h5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
 <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0m-6 6v4m-4 0h8"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></symbol>
-<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V5h7l2 3h9v11H3z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="m8 12 7-7a4 4 0 0 1 6 6L11 21a6 6 0 0 1-8-8L13 3m-6 12 9-9"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm8 0v6h5M8 13h8m-8 4h6"/></symbol>
 </svg>
 <header class="topbar">
 <div class="topinner">
 <a class="brand" href="#workspace"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-film"/></svg></span>Reels Studio</a>
-<nav aria-label="Studio navigation"><a class="active" href="#workspace">Workspace</a><a href="#libraryPanel">Library</a><a href="#researchPanel">Research</a></nav>
+<nav aria-label="Studio navigation"><a class="active" href="#workspace"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Workspace</a><a href="#libraryPanel"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Library</a><a href="#researchPanel"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Research</a></nav>
 
 </div>
 </header>
 <div class="shell">
-<aside class="recent" aria-label="Recent reels"><h2>Recent reels</h2>
+<aside class="recent" aria-label="Recent reels"><h2><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Recent reels</h2>
 <div id="recentList"></div><p class="help" id="recentNote" role="status">Saved on this browser.</p></aside>
 <main>
 <div class="hero">
 <div class="hero-copy"><span class="eyebrow">Video workshop</span><h1>Reels Studio</h1><p>Bring gameplay, narration and captions together in a vertical reel.</p></div>
-<svg class="hero-art" viewBox="0 0 350 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<g transform="translate(42 14) rotate(-9 108 64)"><rect x="4" y="5" width="200" height="123" rx="10" fill="#bca98d"/><rect width="200" height="123" rx="10" fill="#f6eddd" stroke="#a28c6f" stroke-width="1.5"/><rect x="10" y="10" width="180" height="103" rx="5" fill="#d0a482"/><path d="M10 84 61 40 105 78 141 46 190 86V113H10z" fill="#a66c4e"/></g>
-<g transform="translate(112 24) rotate(7 100 60)"><rect x="4" y="5" width="202" height="122" rx="10" fill="#bca98d"/><rect width="202" height="122" rx="10" fill="#f9f1e2" stroke="#a28c6f" stroke-width="1.5"/><rect x="10" y="10" width="182" height="102" rx="5" fill="#d9b58c"/><circle cx="147" cy="35" r="13" fill="#f4d39c"/><path d="M10 82 57 45 102 79 144 54 192 81v31H10z" fill="#a6815d"/><path d="M10 99q51-30 99-6t83-10v29H10z" fill="#687052"/><path d="m91 46 24 15-24 15z" fill="#f9f1e2" stroke="#76553c" stroke-width="1.5"/></g>
-<g fill="#9d492e"><circle cx="321" cy="29" r="3"/><circle cx="331" cy="39" r="2"/></g>
+<svg class="hero-art" viewBox="0 0 430 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <linearGradient id="tileEdge" x2="1" y2="1"><stop stop-color="#706156"/><stop offset=".5" stop-color="#292522"/><stop offset="1" stop-color="#514239"/></linearGradient>
+ <linearGradient id="tileOrange" x2="1" y2="1"><stop stop-color="#ffab66"/><stop offset=".45" stop-color="#ff702a"/><stop offset="1" stop-color="#912e14"/></linearGradient>
+ <linearGradient id="tileMetal" x2="1" y2="1"><stop stop-color="#f4d6bf"/><stop offset=".4" stop-color="#ba9c87"/><stop offset=".55" stop-color="#4e4540"/><stop offset="1" stop-color="#252222"/></linearGradient>
+ <radialGradient id="artGlow"><stop stop-color="#f8752b" stop-opacity=".27"/><stop offset="1" stop-color="#f8752b" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="220" cy="131" rx="212" ry="111" fill="url(#artGlow)"/>
+<path d="M27 183Q205 -12 405 163" fill="none" stroke="#65432e" stroke-width="1" stroke-dasharray="3 6"/>
+<g transform="translate(20 128) rotate(-39 34 46)">
+ <rect x="2" y="4" width="68" height="92" rx="9" fill="#100e0d"/>
+ <rect width="68" height="92" rx="9" fill="url(#tileEdge)" stroke="#665348"/>
+ <rect x="5" y="5" width="58" height="82" rx="6" fill="#272322"/>
+ <path d="M8 69 31 32 60 52 39 82z" fill="url(#tileMetal)"/>
+ <path d="m31 32 29 20-6 7-28-19z" fill="url(#tileOrange)"/>
+</g>
+<g transform="translate(91 56) rotate(-20 36 48)">
+ <rect x="3" y="5" width="72" height="96" rx="10" fill="#100e0d"/>
+ <rect width="72" height="96" rx="10" fill="url(#tileEdge)" stroke="#766050"/>
+ <rect x="5" y="5" width="62" height="86" rx="7" fill="#382a22"/>
+ <path d="m12 65 23-42 25 13-22 43z" fill="url(#tileOrange)"/>
+ <path d="m35 23 25 13 3 11-24-13z" fill="#ffad70"/>
+ <path d="m38 79 22-43 3 11-22 42z" fill="#9a3a18"/>
+</g>
+<g transform="translate(174 23) rotate(-3 38 52)">
+ <rect x="3" y="5" width="76" height="104" rx="11" fill="#100e0d"/>
+ <rect width="76" height="104" rx="11" fill="url(#tileEdge)" stroke="#806451"/>
+ <rect x="5" y="5" width="66" height="94" rx="7" fill="#211d1b"/>
+ <path d="M10 79 38 92 67 74 40 61z" fill="#584337"/>
+ <path d="M19 43 38 34 59 44 39 55z" fill="#ff9a53"/>
+ <path d="M19 43v25l20 12V55z" fill="url(#tileOrange)"/>
+ <path d="M39 55v25l20-12V44z" fill="#a7431d"/>
+</g>
+<g transform="translate(261 43) rotate(19 37 49)">
+ <rect x="3" y="5" width="74" height="98" rx="10" fill="#100e0d"/>
+ <rect width="74" height="98" rx="10" fill="url(#tileEdge)" stroke="#806451"/>
+ <rect x="5" y="5" width="64" height="88" rx="7" fill="#30251e"/>
+ <path d="m10 73 27-50 25 15-25 48z" fill="url(#tileMetal)"/>
+ <path d="m37 23 25 15-7 15-25-15z" fill="url(#tileOrange)"/>
+</g>
+<g transform="translate(343 103) rotate(38 32 43)">
+ <rect x="3" y="5" width="64" height="86" rx="9" fill="#100e0d"/>
+ <rect width="64" height="86" rx="9" fill="url(#tileEdge)" stroke="#665348"/>
+ <rect x="5" y="5" width="54" height="76" rx="6" fill="#26211e"/>
+ <circle cx="32" cy="42" r="21" fill="url(#tileOrange)"/>
+ <path d="M16 48q17-23 32-12" fill="none" stroke="#ffb277" stroke-width="3"/>
+</g>
+<g transform="translate(204 158)">
+ <circle cx="14" cy="14" r="14" fill="#ff792f"/>
+ <path d="m11 8 9 6-9 6z" fill="#24170e"/>
+</g>
+<g fill="#ff9955"><circle cx="66" cy="52" r="2"/><circle cx="368" cy="54" r="2"/><circle cx="400" cy="101" r="1.5"/></g>
 </svg>
 </div>
 <div id="workspace" class="workspace">
@@ -164,13 +217,13 @@ dialog::backdrop{background:#29251e66}
 <label class="field" for="script">Video script <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
 <textarea id="script" rows="6" maxlength="220" placeholder="Write up to 220 characters, or draft one from the topic."></textarea>
 <div class="attachments">
-<div class="actions"><label class="button secondary attach-pick">+ Attach files
+<div class="actions"><label class="button secondary attach-pick"><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg>Attach files
 <input id="attachmentInput" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.m4v,.txt,.md,.csv,.json,.py,.js,.html,.css,.pdf,.docx"></label></div>
 <p class="help">Add photos, videos, text, PDF or DOCX files. Up to 6 files, 28 MB total. Visual files are used in order in your reel. Documents can guide the script.</p>
 <label class="field"><input id="learnAttachments" type="checkbox" checked> Train visual style from attached photos and videos</label>
 <div id="attachmentList"></div><p id="attachmentStatus" class="status" role="status"></p>
 </div>
-<div class="actions"><button type="button" class="secondary" id="draft">Draft script</button><button type="submit" class="primary">Generate video <span aria-hidden="true">→</span></button></div>
+<div class="actions"><button type="button" class="secondary" id="draft"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>Draft script</button><button type="submit" class="primary">Generate video <span aria-hidden="true">→</span></button></div>
 </form>
 <p id="status" class="status" role="status"></p><div id="result"></div>
 </section>
