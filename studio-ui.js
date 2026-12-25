@@ -93,16 +93,41 @@ const draftInfo=fetch('/ai-status').then(r=>r.json()).catch(()=>({provider:'',la
 draftInfo.then(info=>{
  document.querySelector('#draftMode').textContent=info.provider==='claude'
   ?info.label+' · Draft sends topic and selected material to Claude.'
-  :info.provider==='ollama'?info.label+' · Local AI drafting.':'Template drafting on this host.';
+  :info.provider==='ollama'?info.label+' · Local drafts use reference frames and a revision pass.':'Template drafting on this host.';
 });
+function starterDraft(topic){
+ let title=topic.replace(/[.!?]+$/,'').trim().slice(0,72);
+ let instructions=editInstructions().toLowerCase();
+ let docs=attached.filter(x=>x.kind==='document').map(x=>x.text).join(' ').replace(/\s+/g,' ').trim();
+ let words=new Set((title.toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(w=>!['the','and','how','with','for','from'].includes(w)));
+ let sentences=(docs.match(/[^.!?]+[.!?]+/g)||[]).map(s=>s.trim()).filter(s=>s.length>=25&&s.length<=145);
+ let ranked=sentences.map(s=>({s,score:[...words].reduce((n,w)=>n+(s.toLowerCase().includes(w)?1:0),0)})).sort((a,b)=>b.score-a.score);
+ if(ranked.length){
+  let hook='Here is one detail about '+title+'. ';
+  let result=hook+ranked[0].s;
+  if(result.length<=220)return result;
+ }
+ let clean=title.replace(/^how to\s+/i,'');
+ let options=/roblox|obby|parkour|platform|gaming|gameplay/i.test(title)
+  ?'Can we beat '+title+'? Watch the timing on each jump. One mistake sends us back to the start. Can we reach the end?'
+  :/^how to\b/i.test(title)
+   ?'Want to learn '+clean+'? Start with the basics, work through one example, then try it yourself.'
+   :/vs\.?|versus|compare|comparison/i.test(title)
+    ?'What matters most in '+title+'? Compare the key differences, then see which fits your needs.'
+    :'What should you know about '+title+'? Let’s look at the key details and why they matter.';
+ if(/fast|quick|punchy/i.test(instructions))options=options.replace('Let’s look at','Here are').replace('then try it yourself.','then give it a try.');
+ return options.length<=220?options:options.slice(0,217).replace(/\s+\S*$/,'')+'…';
+}
 async function createDraft(topic){
  let info=await draftInfo;
  if(!info.provider){
-  return draftFromAttachments(topic)||('Can we complete '+topic+'? Watch the timing on each jump. One mistake sends us back to the start. Will we make it to the end?').slice(0,220);
+  return starterDraft(topic);
  }
  let data=new FormData();data.append('topic',topic);data.append('instructions',editInstructions());
  data.append('context',attached.filter(x=>x.kind==='document').map(x=>x.text).join(' ').slice(0,6000));
- for(let item of attached.filter(x=>x.kind==='media').slice(0,3))data.append('media',item.file);
+ let media=attached.filter(x=>x.kind==='media').map(x=>x.file);
+ if(!media.length&&clips.has(gameClip.value))media.push(clips.get(gameClip.value));
+ for(let file of media.slice(0,3))data.append('media',file);
  let r=await fetch('/ai-draft',{method:'POST',body:data}),j=await r.json();
  if(!r.ok)throw Error(j.error||'AI drafting failed.');
  return j.script;
