@@ -13,3 +13,20 @@ Do not upload the parent Reels-Studio directory. It contains local media, enviro
 ## Run with Docker
 
 Build the image from this folder and run it with port 10000 mapped to 10000. The server reads the PORT environment variable when provided.
+
+
+## Model based drafting
+
+The hosted service uses template drafting unless a model provider is configured.
+The local launcher, Start-VideoGenerator.ps1, runs the same interface at
+http://127.0.0.1:8766 using the installed Ollama model qwen3.5:4b.
+Ollama must be running on the local PC.
+
+The optional Claude provider uses claude-opus-5-6 through the Claude API.
+It is selected with VIDEO_AI_PROVIDER=claude and requires ANTHROPIC_API_KEY
+in the service environment. API use may incur charges. Selecting the local
+launcher uses Ollama without a Claude API key.
+
+Drafts use the topic, up to 6000 characters of extracted document text and
+frames from up to three attached media files. Video rendering and the style
+model remain separate from script drafting.

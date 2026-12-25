@@ -210,3 +210,33 @@ def inspect_attachment():
 @app.get('/attachment-ui.js')
 def attachment_ui():
     return send_from_directory(ROOT,'attachment-ui.js',mimetype='text/javascript')
+
+@app.get('/ai-status')
+def ai_status():
+    from ai_draft import provider, PROVIDERS
+    name=provider()
+    return jsonify(provider=name,label=PROVIDERS.get(name,'Template drafting'))
+
+@app.post('/ai-draft')
+def ai_draft():
+    from ai_draft import draft, provider
+    from attachments import IMAGES, VIDEOS
+    if not provider(): return jsonify(error='No AI model is configured on this server.'),503
+    topic=request.form.get('topic','').strip()[:120]
+    context=request.form.get('context','')[:6000]
+    files=request.files.getlist('media')[:3]
+    if not topic: return jsonify(error='Enter a topic first.'),400
+    if any(Path(f.filename or '').suffix.lower() not in IMAGES|VIDEOS for f in files):
+        return jsonify(error='Choose photos or videos for visual context.'),400
+    if not busy.acquire(blocking=False): return jsonify(error='Studio is busy. Try again shortly.'),409
+    try:
+        with tempfile.TemporaryDirectory(prefix='draft-') as folder:
+            paths=[]
+            for i,f in enumerate(files):
+                path=Path(folder)/(str(i)+Path(f.filename).suffix.lower())
+                f.save(path)
+                paths.append(path)
+            return jsonify(script=draft(topic,context,paths))
+    except Exception:
+        return jsonify(error='The AI model could not complete this draft. Try again.'),502
+    finally: busy.release()

@@ -78,11 +78,31 @@ document.querySelector('#previewVoice').onclick=()=>{
  let a=document.querySelector('#voiceAudio');a.hidden=false;a.src='/voice-preview/'+document.querySelector('#voice').value;
  a.play().catch(()=>statusEl.textContent='Voice preview unavailable. Try again.')
 };
-document.querySelector('#draft').onclick=()=>{
+const draftInfo=fetch('/ai-status').then(r=>r.json()).catch(()=>({provider:'',label:'Template drafting'}));
+draftInfo.then(info=>{
+ document.querySelector('#draftMode').textContent=info.provider==='claude'
+  ?info.label+' · Draft sends topic and selected material to Claude.'
+  :info.provider==='ollama'?info.label+' · Local AI drafting.':'Template drafting on this host.';
+});
+async function createDraft(topic){
+ let info=await draftInfo;
+ if(!info.provider){
+  return draftFromAttachments(topic)||('Can we complete '+topic+'? Watch the timing on each jump. One mistake sends us back to the start. Will we make it to the end?').slice(0,220);
+ }
+ let data=new FormData();data.append('topic',topic);
+ data.append('context',attached.filter(x=>x.kind==='document').map(x=>x.text).join(' ').slice(0,6000));
+ for(let item of attached.filter(x=>x.kind==='media').slice(0,3))data.append('media',item.file);
+ let r=await fetch('/ai-draft',{method:'POST',body:data}),j=await r.json();
+ if(!r.ok)throw Error(j.error||'AI drafting failed.');
+ return j.script;
+}
+document.querySelector('#draft').onclick=async()=>{
  let topic=document.querySelector('#topic').value.trim();if(!topic){statusEl.textContent='Enter a topic first.';return}
- let draft=draftFromAttachments(topic);if(draft){document.querySelector('#script').value=draft;statusEl.textContent='Drafted from the attached document. Review it before generating.';return}
- document.querySelector('#script').value='Can we complete '+topic+'? Watch the timing on each jump. One mistake sends us back to the start. Will we make it to the end?';
- statusEl.textContent='Starter draft ready. Edit it to match your footage.'
+ let button=document.querySelector('#draft');button.disabled=true;statusEl.textContent='Drafting script…';
+ try{
+  document.querySelector('#script').value=await createDraft(topic);
+  statusEl.textContent='Draft ready. Review it before generating.';
+ }catch(e){statusEl.textContent=e.message}finally{button.disabled=false}
 };
 function library(){
  let el=document.querySelector('#library');el.replaceChildren();
@@ -93,7 +113,12 @@ function library(){
 document.querySelector('#form').onsubmit=async e=>{
  e.preventDefault();let btn=e.target.querySelector('[type=submit]');btn.disabled=true;result.replaceChildren();statusEl.textContent='Starting render…';
  try{
-  let script=document.querySelector('#script').value.trim()||draftFromAttachments(document.querySelector('#topic').value);
+  let script=document.querySelector('#script').value.trim();
+  if(!script){
+   statusEl.textContent='Drafting script…';
+   script=await createDraft(document.querySelector('#topic').value.trim());
+   document.querySelector('#script').value=script;
+  }
   if(!script)throw Error('Write a script or create a draft first.');
   let data=new FormData();data.append('script',script);data.append('pace',learnedPace());data.append('accent',learnedAccent().join(','));data.append('voice',document.querySelector('#voice').value);
   data.append('crop_position',document.querySelector('#cropPos').value);
