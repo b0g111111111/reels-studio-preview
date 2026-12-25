@@ -133,8 +133,6 @@ nav a:hover .icon,.panel-head:hover .stepicon svg{transform:translateY(-2px)}
 .drop:hover svg{transform:translateY(-3px)}
 input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
-.motion-toggle{background:#26221f;border:1px solid #4c392c;color:var(--accent-light);padding:8px 11px;font-size:12px;white-space:nowrap}
-.motion-toggle .icon{width:16px;height:16px}
 @keyframes enterCopy{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 @keyframes artEnter{from{opacity:0;transform:translateX(20px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
 @keyframes tileDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
@@ -149,8 +147,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
  *,*:before,*:after{animation:none!important;transition:none!important}
  .panel.motion-pending{opacity:1;transform:none}
 }
-@media(max-width:560px){.topinner{flex-wrap:wrap;padding-top:10px;gap:8px}.topinner nav{order:3;width:100%;justify-content:center;padding-bottom:7px}.motion-toggle{margin-left:auto}}
-@media(max-width:700px){.motion-toggle{padding:7px}.motion-toggle .icon{width:14px;height:14px}.motion-label{display:none}}
+@media(max-width:560px){.topinner{flex-wrap:wrap;padding-top:10px;gap:8px}.topinner nav{order:3;width:100%;justify-content:center;padding-bottom:7px}}
 
 </style>
 </head>
@@ -166,15 +163,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
 <symbol id="i-clip" viewBox="0 0 24 24"><path d="m8 12 7-7a4 4 0 0 1 6 6L11 21a6 6 0 0 1-8-8L13 3m-6 12 9-9"/></symbol>
-<symbol id="i-motion" viewBox="0 0 24 24"><path d="M3 8h8M2 12h5m-3 4h7"/><circle cx="16" cy="12" r="5"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm8 0v6h5M8 13h8m-8 4h6"/></symbol>
 </svg>
 <header class="topbar">
 <div class="topinner">
 <a class="brand" href="#workspace"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-film"/></svg></span>Video Generator</a>
 <nav aria-label="Studio navigation"><a class="active" href="#workspace"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Workspace</a><a href="#libraryPanel"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Library</a><a href="#researchPanel"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Research</a></nav>
-<button type="button" class="motion-toggle" id="motionToggle" aria-pressed="true" aria-label="Turn motion off"><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg><span class="motion-label">Motion on</span></button>
-
 </div>
 </header>
 <div class="shell">
@@ -310,25 +304,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <script src="/attachment-ui.js"></script>
 <script>
 (()=>{
- const root=document.documentElement,button=document.querySelector('#motionToggle');
- const preference=matchMedia('(prefers-reduced-motion: reduce)');
- let saved=null,observer;
- try{saved=localStorage.getItem('studio-motion')}catch{}
- function apply(on){
-  root.dataset.motion=on?'on':'off';
-  button.setAttribute('aria-pressed',String(on));
-  button.querySelector('.motion-label').textContent=on?'Motion on':'Motion off';
-  button.setAttribute('aria-label',on?'Turn motion off':'Turn motion on');
-  if(!on)document.querySelectorAll('.motion-pending').forEach(p=>p.classList.remove('motion-pending'));
+ const root=document.documentElement,preference=matchMedia('(prefers-reduced-motion: reduce)');
+ let observer;
+ function applyPreference(){
+  root.dataset.motion=preference.matches?'off':'on';
+  if(preference.matches){
+   document.querySelectorAll('.motion-pending').forEach(p=>p.classList.remove('motion-pending'));
+   if(observer)observer.disconnect();
+  }
  }
- apply(saved===null?!preference.matches:saved==='on'&&!preference.matches);
- button.onclick=()=>{
-  if(preference.matches){apply(false);return}
-  let on=root.dataset.motion!=='on';apply(on);
-  saved=on?'on':'off';try{localStorage.setItem('studio-motion',saved)}catch{}
- };
- preference.addEventListener('change',()=>apply(!preference.matches&&saved!=='off'));
- if('IntersectionObserver' in window&&root.dataset.motion==='on'){
+ applyPreference();
+ preference.addEventListener('change',applyPreference);
+ if('IntersectionObserver' in window&&!preference.matches){
   observer=new IntersectionObserver(entries=>{
    for(const e of entries)if(e.isIntersecting){
     e.target.classList.remove('motion-pending');e.target.classList.add('motion-visible');observer.unobserve(e.target)
