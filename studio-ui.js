@@ -1,7 +1,7 @@
 
 const statusEl=document.querySelector('#status'),result=document.querySelector('#result');
 const fileInput=document.querySelector('#gameFile'),gameClip=document.querySelector('#gameClip'),uploadStatus=document.querySelector('#uploadStatus');
-const clips=new Map();let latest=[];
+const clips=new Map(),clipProfiles=new Map();let latest=[];
 function showFile(){document.querySelector('#fileLabel').textContent=fileInput.files[0]?.name||'Choose a video file'}
 fileInput.onchange=showFile;
 const drop=document.querySelector('#dropZone');
@@ -27,8 +27,9 @@ async function retrain(){
  await persist('model',styleModel);
 }
 function predictedStyle(){
- if(!document.querySelector('#learnStyle').checked)return null;
- return NeuralStyle.predict(styleModel,styles);
+ let current=window.getAttachmentProfiles?.()||[];
+ if(!current.length&&clipProfiles.has(gameClip.value))current=[clipProfiles.get(gameClip.value)];
+ return NeuralStyle.predict(styleModel,current.length?current:styles);
 }
 async function initDatabase(){
  let buttons=[document.querySelector('#uploadGame'),document.querySelector('#form [type=submit]')];
@@ -43,35 +44,45 @@ async function initDatabase(){
  }catch{uploadStatus.textContent='Browser database unavailable. Changes may not persist.'}
  finally{buttons.forEach(b=>b.disabled=false)}
 }
+function editInstructions(){return document.querySelector('#editInstructions').value.trim()}
 function learnedPace(){
+ let instruction=editInstructions().toLowerCase();
+ if(/\b(fast|quick|rapid|energetic|punchy)\b/.test(instruction))return 'fast';
+ if(/\b(slow|calm|relaxed|gentle|cinematic)\b/.test(instruction))return 'calm';
+ if(/\b(steady|moderate|balanced)\b/.test(instruction))return 'steady';
  let p=predictedStyle();if(!p)return 'steady';
  return p.shotSeconds<1.5||p.motion>22?'fast':p.shotSeconds<3||p.motion>10?'steady':'calm';
 }
 function learnedAccent(){
+ let instruction=editInstructions().toLowerCase();
+ let colors={orange:[255,190,165],gold:[255,225,165],yellow:[255,240,165],
+  red:[255,165,165],green:[165,235,180],purple:[220,185,255],pink:[255,185,220],
+  blue:[175,210,255],white:[255,255,255]};
+ for(let [name,rgb] of Object.entries(colors))if(new RegExp('\\b'+name+'\\b').test(instruction))return rgb;
+ if(/\bwarm\b/.test(instruction))return [255,220,165];
+ if(/\bcool\b/.test(instruction))return [185,215,255];
  return predictedStyle()?.accent||[255,220,165];
 }
 function showStyle(){
  let el=document.querySelector('#styleSummary');
- if(!styles.length){el.textContent='No reference styles learned yet.';return}
- el.textContent=styles.length+' reference(s) learned · '+learnedPace()+' caption pace. Motion, shot changes and sampled colors guide captions.'
+ let count=styles.length?styles.length+' reference(s) learned':'No reference footage learned yet';
+ el.textContent=count+' · Automatic '+learnedPace()+' caption pace.';
 }
-document.querySelector('#learnStyle').onchange=showStyle;
-document.querySelector('#clearStyle').onclick=async()=>{
- styles=[];styleModel=null;await saveStyles();await persist('model',null);showStyle();uploadStatus.textContent='Learned style cleared.'
-};
+document.querySelector('#editInstructions').addEventListener('input',showStyle);
+gameClip.addEventListener('change',showStyle);
 document.querySelector('#uploadGame').onclick=async()=>{
  let f=fileInput.files[0];if(!f){uploadStatus.textContent='Choose a reference video first.';return}
  if(f.size>32*1024*1024||! /\.(mp4|mov|webm|m4v)$/i.test(f.name)){uploadStatus.textContent='Choose an MP4, MOV, WebM or M4V under 32 MB.';return}
- let button=document.querySelector('#uploadGame'),clear=document.querySelector('#clearStyle'),generate=document.querySelector('#form [type=submit]');button.disabled=clear.disabled=generate.disabled=true;uploadStatus.textContent='Analyzing reference…';
+ let button=document.querySelector('#uploadGame'),generate=document.querySelector('#form [type=submit]');button.disabled=generate.disabled=true;uploadStatus.textContent='Analyzing reference…';
  try{
   let data=new FormData();data.append('file',f);
   let r=await fetch('/analyze-reference',{method:'POST',body:data}),profile=await r.json();
   if(!r.ok)throw Error(profile.error||'Analysis failed.');
-  let id=String(Date.now());clips.set(id,f);games();gameClip.value=id;
+  let id=String(Date.now());clips.set(id,f);clipProfiles.set(id,profile);games();gameClip.value=id;
   let fingerprint=[f.name,f.size,f.lastModified].join('|');
   styles=styles.filter(s=>s.fingerprint!==fingerprint);styles.push({...profile,fingerprint});styles=styles.slice(-100);await saveStyles();await retrain();showStyle();
   fileInput.value='';showFile();uploadStatus.textContent='Reference analyzed and neural model trained.'
- }catch(e){uploadStatus.textContent=e.message}finally{button.disabled=clear.disabled=generate.disabled=false}
+ }catch(e){uploadStatus.textContent=e.message}finally{button.disabled=generate.disabled=false}
 };
 document.querySelector('#cropPos').oninput=e=>document.querySelector('#cropValue').textContent=e.target.value+'%';
 document.querySelector('#previewVoice').onclick=()=>{
@@ -89,7 +100,7 @@ async function createDraft(topic){
  if(!info.provider){
   return draftFromAttachments(topic)||('Can we complete '+topic+'? Watch the timing on each jump. One mistake sends us back to the start. Will we make it to the end?').slice(0,220);
  }
- let data=new FormData();data.append('topic',topic);
+ let data=new FormData();data.append('topic',topic);data.append('instructions',editInstructions());
  data.append('context',attached.filter(x=>x.kind==='document').map(x=>x.text).join(' ').slice(0,6000));
  for(let item of attached.filter(x=>x.kind==='media').slice(0,3))data.append('media',item.file);
  let r=await fetch('/ai-draft',{method:'POST',body:data}),j=await r.json();

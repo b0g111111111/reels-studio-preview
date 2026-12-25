@@ -149,7 +149,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 }
 @media(max-width:560px){.topinner{flex-wrap:wrap;padding-top:10px;gap:8px}.topinner nav{order:3;width:100%;justify-content:center;padding-bottom:7px}}
 
-</style>
+#editInstructions{min-height:68px}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -238,16 +238,17 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <label class="drop" id="dropZone" for="gameFile"><svg><use href="#i-upload"/></svg><strong id="fileLabel">Choose a video file</strong><span>MP4, MOV, WebM or M4V · up to 32 MB</span><input type="file" id="gameFile" accept=".mp4,.mov,.webm,.m4v"></label>
 <div class="actions"><button type="button" class="secondary" id="uploadGame">Upload reference</button></div>
 <p id="uploadStatus" class="status" role="status"></p>
-<div class="actions"><label><input id="learnStyle" type="checkbox" checked> Apply learned reference style</label></div>
 <p id="styleSummary" class="help" role="status"></p>
-<div class="actions"><button type="button" class="textbtn" id="clearStyle">Clear learned style</button></div>
-<p class="help">Each uploaded clip is analyzed for motion, shot pacing and color. The neural style model is trained and saved in this browser. Analysis uses the first 20 seconds.</p>
+<p class="help">Uploaded clips automatically guide caption pacing and color. The neural style model is trained and saved in this browser. Analysis uses the first 20 seconds.</p>
 <label class="field" for="gameClip">Reference library</label><select id="gameClip"></select>
 </section>
 <section class="panel" aria-labelledby="narrationTitle">
 <div class="panel-head"><span class="stepicon"><svg><use href="#i-voice"/></svg></span><div><h2 id="narrationTitle">Narration</h2><p class="sub">Set the topic, voice and spoken script.</p></div></div>
 <form id="form">
 <label class="field" for="topic">Reel topic</label><input id="topic" required maxlength="120" placeholder="e.g. Sky Obby Challenge">
+<label class="field" for="editInstructions">Editing instructions <span class="help">(optional)</span></label>
+<textarea id="editInstructions" rows="2" maxlength="400" placeholder="e.g. Fast captions with warm orange highlights"></textarea>
+<p class="help">Your instructions guide the style. Reference footage supplies the default pacing and colors.</p>
 <label class="field" for="voice">Voice</label>
 <div class="row"><select id="voice" aria-label="Narration voice"><option value="en-US-AndrewNeural">Andrew</option><option value="en-US-GuyNeural">Guy</option><option value="en-US-BrianNeural">Brian</option><option value="en-US-AriaNeural">Aria</option><option value="en-US-JennyNeural">Jenny</option></select><button type="button" class="textbtn" id="previewVoice">Preview</button></div>
 <audio id="voiceAudio" controls hidden></audio>
@@ -257,7 +258,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <div class="actions"><label class="button secondary attach-pick"><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg>Attach files
 <input id="attachmentInput" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.m4v,.txt,.md,.csv,.json,.py,.js,.html,.css,.pdf,.docx"></label></div>
 <p class="help">Add photos, videos, text, PDF or DOCX files. Up to 6 files, 28 MB total. Visual files are used in order in your reel. Documents can guide the script.</p>
-<label class="field"><input id="learnAttachments" type="checkbox" checked> Train visual style from attached photos and videos</label>
 <div id="attachmentList"></div><p id="attachmentStatus" class="status" role="status"></p>
 </div>
 <div class="actions"><button type="button" class="secondary" id="draft"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>Draft script</button><button type="submit" class="primary">Generate video <span aria-hidden="true">→</span></button></div>

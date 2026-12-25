@@ -224,6 +224,7 @@ def ai_draft():
     if not provider(): return jsonify(error='No AI model is configured on this server.'),503
     topic=request.form.get('topic','').strip()[:120]
     context=request.form.get('context','')[:6000]
+    instructions=request.form.get('instructions','')[:400]
     files=request.files.getlist('media')[:3]
     if not topic: return jsonify(error='Enter a topic first.'),400
     if any(Path(f.filename or '').suffix.lower() not in IMAGES|VIDEOS for f in files):
@@ -236,7 +237,7 @@ def ai_draft():
                 path=Path(folder)/(str(i)+Path(f.filename).suffix.lower())
                 f.save(path)
                 paths.append(path)
-            return jsonify(script=draft(topic,context,paths))
+            return jsonify(script=draft(topic,context,paths,instructions))
     except Exception:
         return jsonify(error='The AI model could not complete this draft. Try again.'),502
     finally: busy.release()

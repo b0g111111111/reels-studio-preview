@@ -1,8 +1,9 @@
-﻿// Files selected for this generation.
+// Files selected for this generation.
 const attachmentInput=document.querySelector('#attachmentInput');
 const attachmentList=document.querySelector('#attachmentList');
 const attachmentStatus=document.querySelector('#attachmentStatus');
 let attached=[];
+window.getAttachmentProfiles=()=>attached.filter(x=>x.profile).map(x=>x.profile);
 const visualExt=/\.(jpg|jpeg|png|webp|mp4|mov|webm|m4v)$/i;
 function drawAttachments(){
  attachmentList.replaceChildren();
@@ -10,12 +11,12 @@ function drawAttachments(){
   let item=attached[i],row=document.createElement('div');row.className='attachment-row';
   let name=document.createElement('span');name.textContent=item.file.name;
   let remove=document.createElement('button');remove.type='button';remove.className='textbtn';remove.textContent='Remove';
-  remove.onclick=()=>{attached.splice(i,1);drawAttachments()};
+  remove.onclick=()=>{attached.splice(i,1);drawAttachments();showStyle()};
   row.append(name,remove);attachmentList.append(row)
  }
 }
 function attachmentBusy(value){
- for(let selector of ['#form [type=submit]','#draft','#uploadGame','#clearStyle','#attachmentInput','#learnAttachments']){
+ for(let selector of ['#form [type=submit]','#draft','#uploadGame','#attachmentInput']){
   document.querySelector(selector).disabled=value;
  }
  for(let b of attachmentList.querySelectorAll('button'))b.disabled=value;
@@ -32,11 +33,10 @@ attachmentInput.onchange=async()=>{
   for(let f of files){
    attachmentStatus.textContent='Reading '+f.name+'…';
    let data=new FormData();data.append('file',f);
-   let learn=document.querySelector('#learnAttachments').checked;
-   data.append('learn',learn?'yes':'no');
+   data.append('learn','yes');
    let r=await fetch('/inspect-attachment',{method:'POST',body:data}),j=await r.json();
    if(!r.ok){attachmentStatus.textContent=j.error||'Could not read '+f.name;continue}
-   attached.push({file:f,kind:j.kind,text:j.text||''});
+   attached.push({file:f,kind:j.kind,text:j.text||'',profile:j.profile||null});
    if(j.profile){
     let fingerprint=[f.name,f.size,f.lastModified].join('|');
     styles=styles.filter(s=>s.fingerprint!==fingerprint);styles.push({...j.profile,fingerprint});
