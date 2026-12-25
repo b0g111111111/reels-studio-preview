@@ -96,7 +96,7 @@ document.querySelector('#form').onsubmit=async e=>{
   let script=document.querySelector('#script').value.trim()||draftFromAttachments(document.querySelector('#topic').value);
   if(!script)throw Error('Write a script or create a draft first.');
   let data=new FormData();data.append('script',script);data.append('pace',learnedPace());data.append('accent',learnedAccent().join(','));data.append('voice',document.querySelector('#voice').value);
-  data.append('crop_position',document.querySelector('#cropPos').value);data.append('start_seconds',document.querySelector('#startSec').value);
+  data.append('crop_position',document.querySelector('#cropPos').value);
   appendAttachments(data);
   let f=clips.get(gameClip.value);if(f&&!attached.some(x=>x.kind==='media'))data.append('file',f);
   let r=await fetch('/generate',{method:'POST',body:data}),j=await r.json();if(!r.ok)throw Error(j.error);

@@ -46,7 +46,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         text=first+(r'{\c&HFFFFFF&} '+rest if rest else '')
         rows.append(f'Dialogue: 0,{timestamp(group[0][0])},{timestamp(group[-1][1]+.06)},Reel,,0,0,0,,'+tags+text)
     path.write_text(header+'\n'.join(rows),encoding='utf-8-sig')
-def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace,accent,attachments=None):
+def run_job(key,folder,source,script,voice,crop_position,pace,accent,attachments=None):
     try:
         jobs[key]['status']='Generating narration'
         audio=folder/'voice.mp3'
@@ -60,11 +60,11 @@ def run_job(key,folder,source,script,voice,crop_position,start_seconds,pace,acce
         crop=crop.replace("CROPPOS",str(crop_position/100))
         if attachments:
             from attachments import montage_args
-            args,filters=montage_args(ff,attachments,duration,crop_position,start_seconds)
+            args,filters=montage_args(ff,attachments,duration,crop_position)
             args+=['-i',str(audio),'-filter_complex_threads','1','-filter_complex',filters,
                    '-map','[out]','-map',str(len(attachments))+':a']
         else:
-            args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-ss',str(start_seconds),'-i',str(source),
+            args=[ff,'-hide_banner','-loglevel','error','-y','-threads','1','-stream_loop','-1','-i',str(source),
                   '-i',str(audio),'-map','0:v','-map','1:a','-vf',crop,'-filter_threads','1','-t',str(duration),
                   '-c:v','libx264','-threads','1','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p',
                   '-c:a','aac','-b:a','96k','-movflags','+faststart',str(folder/'reel.mp4')]
@@ -94,8 +94,7 @@ def generate():
         return jsonify(error='Enter a script of up to 220 characters and choose a voice.'),400
     try:
         crop_position=float(request.form.get('crop_position',50))
-        start_seconds=float(request.form.get('start_seconds',0))
-        if not 0<=crop_position<=100 or not 0<=start_seconds<=86400: raise ValueError()
+        if not 0<=crop_position<=100: raise ValueError()
     except ValueError: return jsonify(error='Invalid framing settings.'),400
     pace=request.form.get('pace','steady')
     if pace not in ('fast','steady','calm'): return jsonify(error='Invalid caption pace.'),400
@@ -125,7 +124,7 @@ def generate():
             f.save(path)
             media.append(path)
         jobs[key]={'status':'Starting','folder':folder}
-        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,start_seconds,pace,accent,media),daemon=True).start()
+        threading.Thread(target=run_job,args=(key,folder,source,script,voice,crop_position,pace,accent,media),daemon=True).start()
         return jsonify(id=key)
     except Exception:
         shutil.rmtree(folder,ignore_errors=True)

@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import shutil, subprocess, zipfile, xml.etree.ElementTree as ET
 import imageio_ffmpeg
 
@@ -32,7 +32,7 @@ def image_profile(path):
     return {'accent':[round(165+v*90/255) for v in rgb],'brightness':round(sum(data)/len(data),2),
             'shotSeconds':4,'motion':0,'cuts':0,'duration':0,'pace':'calm'}
 
-def montage_args(ff,sources,duration,crop_position,start_seconds):
+def montage_args(ff,sources,duration,crop_position):
     args=[ff,'-hide_banner','-loglevel','error','-y']
     filters=[]
     segment=duration/len(sources)
@@ -40,7 +40,7 @@ def montage_args(ff,sources,duration,crop_position,start_seconds):
         if source.suffix.lower() in IMAGES:
             args+=['-threads','1','-loop','1','-i',str(source)]
         else:
-            args+=['-threads','1','-stream_loop','-1','-ss',str(start_seconds),'-i',str(source)]
+            args+=['-threads','1','-stream_loop','-1','-i',str(source)]
         filters.append(f"[{i}:v]trim=duration={segment:.4f},setpts=PTS-STARTPTS,"
             f"crop=w='min(iw,ih*9/16)':h='min(ih,iw*16/9)':x='(iw-ow)*{crop_position/100}':y='(ih-oh)/2',"
             f"scale=540:960,setsar=1,fps=20,format=yuv420p[v{i}]")
